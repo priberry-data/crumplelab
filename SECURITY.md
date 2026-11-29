@@ -2,9 +2,10 @@
 
 ## Reporting a vulnerability in Crumple
 
-Email crumple@priberry.com with details and a way to reproduce. We reply within three working
-days and credit reporters unless they prefer not to be named. Please don't open public issues for
-guard bypasses until we have shipped a fix.
+Please report privately through GitHub: https://github.com/priberry-data/crumplelab/security/advisories/new
+(Security tab, then "Report a vulnerability"), with details and a way to reproduce. We aim to reply within
+five working days and credit reporters unless they prefer not to be named. Please don't open public issues
+for guard bypasses until we have shipped a fix. Priberry's full policy: https://priberry.com/security/
 
 ## Vulnerabilities Crumple finds in AI agents
 
