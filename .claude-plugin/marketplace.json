@@ -40,22 +40,13 @@
         "source": "github",
         "repo": "priberry-data/greenlitlab"
       },
-      "description": "Grade an app built with Lovable, Bolt, v0 or Replit from A to F, with a fix prompt for every problem.",
+      "description": "Is your AI-built app safe to launch? A grade from A to F for apps built with Lovable, Bolt, v0, Replit or Emergent, with a fix prompt for every problem.",
       "homepage": "https://greenlit.priberry.com",
       "repository": "https://github.com/priberry-data/greenlitlab",
       "license": "Apache-2.0",
       "author": {
         "name": "Priberry",
         "url": "https://priberry.com"
-      },
-      "mcpServers": {
-        "greenlit": {
-          "command": "node",
-          "args": [
-            "${CLAUDE_PLUGIN_ROOT}/bin/greenlit.mjs",
-            "mcp"
-          ]
-        }
       }
     }
   ]

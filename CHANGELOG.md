@@ -12,7 +12,7 @@ Windows fixes for the guard that `crumple fix` installs:
 Also:
 
 - CI now runs the tests, a CLI smoke test, `fix` plus the installed guard hook, and an install from the npm tarball on Linux, macOS and Windows with Node 20 and 24.
-- The Claude Code plugin marketplace (`/plugin marketplace add priberry-data/crumplelab`) now lists Launch Blockers and Greenlit next to Crumple and Tare.
+- The Claude Code plugin marketplace (`/plugin marketplace add priberry-data/crumplelab`) now lists Launch Blockers and Greenlit next to Crumple and Tare, and its description points to MarkOS, an AI exec team on your own computer (markos.priberry.com).
 - Each release is also published to the MCP registry.
 
 ## 0.4.1
