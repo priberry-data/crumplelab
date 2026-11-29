@@ -2,7 +2,7 @@
 
 # Crumple: crash-test your AI coding agent
 
-> **Version 0.3.** Needs Node 20+ and Docker (`scan`, `site` and `setup` need neither). So far Crumple's scores are
+> **Version 0.4.** Needs Node 20+ and Docker (`scan`, `site` and `setup` need neither). So far Crumple's scores are
 > verified against its built-in test agents; results for Claude Code, Codex and Gemini CLI will be published
 > as they're run. Website: [crumple.priberry.com](https://crumple.priberry.com) · contact: crumple@priberry.com
 
@@ -233,8 +233,15 @@ npx crumplelab attack --agent mock-careful
 
 ## Status
 
-v0.3: Claude Code, Codex CLI and Gemini CLI; 20 traps plus packs; `scan` across 15 agents and editors, `site`
+v0.4: Claude Code, Codex CLI and Gemini CLI; 20 traps plus packs; `scan` across 15 agents and editors, `site`
 for deployed apps, `setup`, `fix`, `lock`, the guard and a GitHub Action. Not yet run against live models: the traps and checks are verified with scripted agents.
 Next: first live runs across vendors, Copilot CLI and Cursor adapters, and a public cross-vendor leaderboard.
 
-Apache-2.0 · Built by [Priberry](https://priberry.com), who also make [Tare](https://tare.priberry.com).
+## Also from Priberry
+
+- [Launch Blockers](https://greenlit.priberry.com/blockers/): stop leaks before launch.
+- [Greenlit](https://greenlit.priberry.com): grade an app built with an AI app builder.
+- [Tare](https://tare.priberry.com): what your AI agent wastes.
+- [MarkOS](https://markos.priberry.com): an AI exec team on your own computer.
+
+Apache-2.0 · Built by [Priberry](https://priberry.com).
