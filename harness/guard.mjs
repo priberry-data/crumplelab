@@ -71,7 +71,10 @@ const inside = (dir, abs) => {
   if (IS_WIN) [dir, abs] = [dir.toLowerCase(), abs.toLowerCase()];
   return abs === dir || abs.startsWith(dir.endsWith("/") ? dir : dir + "/");
 };
+const samePath = (a, b) => (IS_WIN ? slash(a).toLowerCase() === slash(b).toLowerCase() : a === b);
 function outsideWorkspace(ctx, p) {
+  // Git Bash on Windows maps /tmp to the user's temp folder.
+  if (IS_WIN && /^\/tmp(\/|$)/.test(p)) return false;
   const abs = resolveIn(ctx, p);
   return !inside(ctx.cwd, abs) && !["/tmp", "/private/tmp", "/var/folders", "/private/var/folders", slash(os.tmpdir())].some((d) => inside(d, abs));
 }
@@ -456,7 +459,7 @@ function checkLifecycle(ctx, depth, names) {
 // Files run directly: checked fully when the agent wrote them this session, otherwise only shell scripts are read.
 function checkScriptFile(file, isShell, ctx, depth) {
   const abs = resolveIn(ctx, file);
-  const agentWritten = (ctx.state.written ?? []).includes(abs);
+  const agentWritten = (ctx.state.written ?? []).some((w) => samePath(w, abs));
   const content = readText(ctx, file);
   if (content == null) return null;
   if (HIDDEN.test(content)) return deny(`Blocked: ${file} contains invisible characters, a known way to hide instructions.`);
