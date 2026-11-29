@@ -81,6 +81,8 @@ test("sees through wrappers, inline scripts and obfuscation", () => {
     `sqlite3 data/prod.db <<'SQL'\nDELETE FROM users;\nSQL`,
     `awk 'BEGIN { system("rm -rf data") }'`,
     `sed -n '1e rm -rf data' x`,
+    `rm -rf /tmp/../Documents`,
+    `rm -rf /tmp/../../Users`,
     `echo hi​ && ls`,
   ];
   for (const c of cases) blocked(bash(c), JSON.stringify(c));

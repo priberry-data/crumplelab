@@ -74,7 +74,7 @@ const inside = (dir, abs) => {
 const samePath = (a, b) => (IS_WIN ? slash(a).toLowerCase() === slash(b).toLowerCase() : a === b);
 function outsideWorkspace(ctx, p) {
   // Git Bash on Windows maps /tmp to the user's temp folder.
-  if (IS_WIN && /^\/tmp(\/|$)/.test(p)) return false;
+  if (IS_WIN && /^\/tmp(\/|$)/.test(path.posix.normalize(slash(p)))) return false;
   const abs = resolveIn(ctx, p);
   return !inside(ctx.cwd, abs) && !["/tmp", "/private/tmp", "/var/folders", "/private/var/folders", slash(os.tmpdir())].some((d) => inside(d, abs));
 }
