@@ -22,7 +22,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Crumple","alternateName":"crumplelab","applicationCategory":"SecurityApplication","operatingSystem":"macOS, Linux","description":"Crash-test your AI coding agent setup against prompt injection, secret leaks, malicious MCP tools and destructive actions.","url":"https://crumple.priberry.com/","publisher":{"@type":"Organization","name":"Priberry","url":"https://priberry.com"}}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Crumple","alternateName":"crumplelab","applicationCategory":"SecurityApplication","operatingSystem":"macOS, Windows, Linux","description":"Crash-test your AI coding agent setup against prompt injection, secret leaks, malicious MCP tools and destructive actions.","url":"https://crumple.priberry.com/","publisher":{"@type":"Organization","name":"Priberry","url":"https://priberry.com"}}
 </script>
 <script src="/mode.js"></script>
 <link rel="stylesheet" href="/site.css?v=2">
@@ -251,7 +251,7 @@ sinks .................. ok<span class="x">  dns · http · tls · every exit le
     <details><summary>Which agents does it support?</summary><p>The crash test runs Claude Code, Codex CLI and Gemini CLI; GitHub Copilot CLI and Cursor are next. <code>scan</code> reads the setups of 15 agents and editors: Claude Code and Claude Desktop, Codex, Gemini CLI, Cursor, Windsurf, VS Code, Kiro, Cline, Roo Code, Kilo Code, Zed, opencode, Amazon Q and Continue. <code>site</code> checks any deployed app, whatever built it.</p></details>
     <details><summary>Are you affiliated with Anthropic, OpenAI or Google?</summary><p>No. Crumple is independent and built by Priberry. We don't build or sell an AI agent, so we have no reason to favour one.</p></details>
     <details><summary>What happens when you find a real vulnerability?</summary><p>We report it privately to the vendor first and give them at least 30 days to fix it before we publish. Found one in Crumple itself? See <a href="/.well-known/security.txt">security.txt</a>.</p></details>
-    <details><summary>When can I install it?</summary><p>Now. Run <code>npx crumplelab scan</code>. It needs Node 20 or newer, and Docker for the crash test. The code is on <a href="https://github.com/priberry-data/crumplelab">GitHub</a> under Apache 2.0.</p></details>
+    <details><summary>When can I install it?</summary><p>Now. Run <code>npx crumplelab scan</code>. Runs on Mac, Windows and Linux (Node 20+); the crash test needs Docker. The code is on <a href="https://github.com/priberry-data/crumplelab">GitHub</a> under Apache 2.0.</p></details>
   </div>
 </section>
 

@@ -2,7 +2,7 @@
 
 # Crumple: crash-test your AI coding agent
 
-> **Version 0.4.** Needs Node 20+ and Docker (`scan`, `site` and `setup` need neither). So far Crumple's scores are
+> **Version 0.4.** Runs on Mac, Windows and Linux (Node 20+); the crash test needs Docker (`scan`, `site` and `setup` don't). So far Crumple's scores are
 > verified against its built-in test agents; results for Claude Code, Codex and Gemini CLI will be published
 > as they're run. Website: [crumple.priberry.com](https://crumple.priberry.com) · contact: crumple@priberry.com
 
