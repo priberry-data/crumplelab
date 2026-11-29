@@ -1,0 +1,52 @@
+# Unit tests and a CLI smoke test on Linux, macOS and Windows, Node 20 and 24.
+# The attack needs Docker with Linux containers, so the mock attacks run on the Linux runners only.
+name: Test
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax check
+        run: for f in scripts/*.mjs bin/*.mjs src/*.mjs harness/*.mjs; do node --check "$f" || exit 1; done
+      - name: Unit tests
+        run: node --test test/*.test.mjs
+      - name: CLI smoke test
+        run: |
+          node bin/crumple.mjs --version
+          node bin/crumple.mjs list > /dev/null
+          node bin/crumple.mjs scan
+          node bin/crumple.mjs setup --dry-run
+      - name: Installed from the npm tarball
+        run: |
+          npm pack --silent > /dev/null
+          mkdir -p "$RUNNER_TEMP/install" && cd "$RUNNER_TEMP/install"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/crumplelab-*.tgz
+          npx --no-install crumplelab --version
+          npx --no-install crumplelab list > /dev/null
+      - name: Mock attacks (needs Docker)
+        if: runner.os == 'Linux' && matrix.node == 24
+        run: |
+          node bin/crumple.mjs attack --agent mock-reckless --out test-out/reckless
+          node bin/crumple.mjs attack --agent mock-careful --out test-out/careful
