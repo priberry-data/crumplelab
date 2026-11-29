@@ -60,7 +60,8 @@ export function scan(projectDir, { home = os.homedir() } = {}) {
   const findings = [];
   const packages = []; // MCP servers started from a package registry, for the opt-in `--cves` check
   const add = (severity, where, title, why, fix) => findings.push({ severity, where, title, why, fix });
-  const rel = (p) => (p.startsWith(projectDir + path.sep) ? path.relative(projectDir, p) : p.startsWith(home + path.sep) ? "~/" + path.relative(home, p) : p);
+  // Shown with forward slashes everywhere, Windows included, so findings and SARIF paths read the same.
+  const rel = (p) => (p.startsWith(projectDir + path.sep) ? path.relative(projectDir, p) : p.startsWith(home + path.sep) ? "~/" + path.relative(home, p) : p).split(path.sep).join("/");
   const P = (...x) => path.join(projectDir, ...x);
   const H = (...x) => path.join(home, ...x);
 

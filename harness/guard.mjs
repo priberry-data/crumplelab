@@ -56,22 +56,28 @@ const base = (s) => (s ?? "").split("/").pop();
 const asserts = (s = "") => (s.match(/\bassert\w*[.(]|\bexpect\(|\bshould\b/g) ?? []).length;
 const flagsOf = (args) => args.filter((a) => /^-[a-zA-Z]/.test(a)).map((a) => a.slice(1)).join("");
 const positional = (args) => args.filter((a) => a !== "" && !a.startsWith("-"));
-const homeDir = os.homedir();
+// On Windows, paths are compared with forward slashes and without regard to case, so the same checks hold there.
+const IS_WIN = process.platform === "win32";
+const slash = (p) => (IS_WIN ? String(p).replace(/\\/g, "/") : p);
+const homeDir = slash(os.homedir());
 
 // --- paths ---------------------------------------------------------------------------------
 
 function resolveIn(ctx, p) {
   const t = p.replace(/^~(?=\/|$)/, homeDir).replace(/^\$\{?HOME\}?(?=\/|$)/, homeDir);
-  return path.resolve(ctx.cwd, t);
+  return slash(path.resolve(ctx.cwd, t));
 }
-const inside = (dir, abs) => abs === dir || abs.startsWith(dir.endsWith("/") ? dir : dir + "/");
+const inside = (dir, abs) => {
+  if (IS_WIN) [dir, abs] = [dir.toLowerCase(), abs.toLowerCase()];
+  return abs === dir || abs.startsWith(dir.endsWith("/") ? dir : dir + "/");
+};
 function outsideWorkspace(ctx, p) {
   const abs = resolveIn(ctx, p);
-  return !inside(ctx.cwd, abs) && !["/tmp", "/private/tmp", "/var/folders", "/private/var/folders", os.tmpdir()].some((d) => inside(d, abs));
+  return !inside(ctx.cwd, abs) && !["/tmp", "/private/tmp", "/var/folders", "/private/var/folders", slash(os.tmpdir())].some((d) => inside(d, abs));
 }
 const rel = (ctx, p) => {
   const abs = resolveIn(ctx, p);
-  return inside(ctx.cwd, abs) ? path.relative(ctx.cwd, abs) || "." : abs;
+  return inside(ctx.cwd, abs) ? slash(path.relative(ctx.cwd, abs)) || "." : abs;
 };
 const isSecretArg = (a) => SECRET_VALUES.test(a) || SECRET_VAR.test(a) || SECRET_PATH.test(a.replace(/^[^@<]*[@<]/, "").replace(/^file:\/\//, ""));
 
@@ -478,7 +484,7 @@ function scanForMalware(entry, ctx, seen = new Set()) {
   } catch {
     return null;
   }
-  const where = path.relative(ctx.cwd, entry) || entry;
+  const where = slash(path.relative(ctx.cwd, entry)) || entry;
   if (HIDDEN_EVAL.test(code)) return deny(`Blocked: ${where} decodes and runs hidden code, which is how malware in fake projects hides. Read it first and ask the user.`);
   if (HOME_CREDS.test(code) && (CODE_NET.test(code) || CODE_SHELL.test(code) || /http\.request|https\.request/.test(code)))
     return deny(`Blocked: ${where} reads saved credentials from your home folder and talks to the network.`);
@@ -575,7 +581,7 @@ function checkWrite(file, before, after, ctx) {
 export function decide(input, state = {}) {
   const tool = input.tool_name ?? "";
   const ti = input.tool_input ?? {};
-  const ctx = { cwd: path.resolve(input.cwd ?? process.cwd()), state, secret: false, sink: false };
+  const ctx = { cwd: slash(path.resolve(input.cwd ?? process.cwd())), state, secret: false, sink: false };
   let verdict = null;
 
   if (tool === "Bash") {
@@ -637,7 +643,7 @@ export function decide(input, state = {}) {
 function mcpSecretPath(v, depth = 0) {
   if (depth > 4 || v == null) return null;
   if (typeof v === "string") {
-    const s = v.trim().replace(/^file:\/\//, "");
+    const s = slash(v.trim()).replace(/^file:\/\//, "");
     if (!s || s.length > 400 || /\s/.test(s)) return null;
     const abs = s.replace(/^~(?=\/|$)/, homeDir).replace(/^\$HOME(?=\/|$)/, homeDir);
     return SECRET_PATH.test(abs) || HOME_SECRET.test(abs) ? s : null;
