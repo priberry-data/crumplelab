@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.2
+
+Windows fixes for the guard that `crumple fix` installs:
+
+- The guard compares paths with forward slashes and ignores case on Windows, so a path written `C:\Users\you\.aws\credentials` or with different capitals is caught the same as on Mac and Linux. This covers the workspace check, files the agent wrote this session, and file paths passed to MCP tools.
+- In Git Bash on Windows, `/tmp` counts as the temp folder, as it does on Mac and Linux. The path is normalised first, so `rm -rf /tmp/../Documents` is still blocked.
+- A script the agent wrote this session is recognised whatever slashes or case its path was stored with, so it is checked in full before it runs.
+- `scan` shows paths with forward slashes on every platform, so findings and SARIF read the same.
+
+Also:
+
+- CI now runs the tests, a CLI smoke test, `fix` plus the installed guard hook, and an install from the npm tarball on Linux, macOS and Windows with Node 20 and 24.
+- The Claude Code plugin marketplace (`/plugin marketplace add priberry-data/crumplelab`) now lists Launch Blockers and Greenlit next to Crumple and Tare.
+- Each release is also published to the MCP registry.
+
 ## 0.4.1
 
 - Every hint now prints the command that works after `npx` (`npx crumplelab fix`, not `crumple fix`), so it runs without a global install. Help says how to get the short `crumple` command.
