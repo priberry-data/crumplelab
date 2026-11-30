@@ -40,8 +40,8 @@ test("the site shows the current version", () => {
   assert.match(read("site/term-data.js"), new RegExp(`"version":"${v}"`), "term-data.js (run node site/build-term.mjs)");
 });
 
-test("the plugin marketplace lists all four Priberry plugins and names MarkOS", () => {
+test("the plugin marketplace lists all four Priberry plugins and names all six tools", () => {
   const m = JSON.parse(read(".claude-plugin/marketplace.json"));
   assert.deepEqual(m.plugins.map((p) => p.name).sort(), ["crumple", "greenlit", "launch-blockers", "tare"]);
-  for (const name of ["Launch Blockers", "Greenlit", "Crumple", "Tare", "MarkOS"]) assert.ok(m.description.includes(name), `marketplace description names ${name}`);
+  for (const name of ["Launch Blockers", "Rolelock", "Greenlit", "Crumple", "Tare", "MarkOS"]) assert.ok(m.description.includes(name), `marketplace description names ${name}`);
 });

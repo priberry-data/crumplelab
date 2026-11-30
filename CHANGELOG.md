@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- **Six Priberry tools.** The README, llms.txt, the site footers and the plugin marketplace description now name Rolelock too (`npx rolelock@0.1.0 ./my-app`), and the README and llms.txt give each tool its one command.
+
 ## 0.4.2
 
 Windows fixes for the guard that `crumple fix` installs:

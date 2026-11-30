@@ -1,6 +1,6 @@
 {
   "name": "priberry",
-  "description": "Priberry's free tools for AI coding agents: Launch Blockers stops leaks before launch, Greenlit grades an app built with an AI app builder, Crumple crash-tests your agent setup for safety, Tare shows and cuts what it wastes in tokens. Also from Priberry: MarkOS, an AI exec team on your own computer (https://markos.priberry.com).",
+  "description": "Priberry's six free tools: Launch Blockers stops leaks before launch, Rolelock finds Supabase users who can raise their own role (npx rolelock@0.1.0 ./my-app), Greenlit grades an app built with an AI app builder, Crumple crash-tests your agent setup for safety, Tare shows and cuts what it wastes in tokens, and MarkOS is an AI exec team on your own computer (https://markos.priberry.com). Rolelock and MarkOS are not plugins here.",
   "owner": {
     "name": "Priberry",
     "email": "hello@priberry.com"

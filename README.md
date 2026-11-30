@@ -189,7 +189,7 @@ Or one app at a time:
   ask "is my agent setup safe?"
 - **Gemini CLI extension:** `gemini extensions install https://github.com/priberry-data/crumplelab`
 - **Skill (Claude Code or Codex):** copy `skills/crumple` into `~/.claude/skills/` or `~/.codex/skills/`.
-- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.4.2", "mcp"]}`. Tools: `crumple_scan`
+- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.4.3", "mcp"]}`. Tools: `crumple_scan`
   (the setup scan, local and instant), `crumple_site` (what a deployed app shows every visitor) and
   `crumple_traps`. The full crash test spends API credit, so it stays a command you run on purpose.
 
@@ -239,9 +239,10 @@ Next: first live runs across vendors, Copilot CLI and Cursor adapters, and a pub
 
 ## Also from Priberry
 
-- [Launch Blockers](https://greenlit.priberry.com/blockers/): stop leaks before launch.
-- [Greenlit](https://greenlit.priberry.com): grade an app built with an AI app builder.
-- [Tare](https://tare.priberry.com): what your AI agent wastes.
-- [MarkOS](https://markos.priberry.com): an AI exec team on your own computer.
+- [Launch Blockers](https://greenlit.priberry.com/blockers/): stop leaks before launch. `npx launch-blockers check`
+- [Rolelock](https://github.com/priberry-data/rolelock): can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.0 ./my-app`
+- [Greenlit](https://greenlit.priberry.com): grade an app built with an AI app builder. `npx greenlitlab yourapp.com`
+- [Tare](https://tare.priberry.com): what your AI agent wastes. `npx tarelab`
+- [MarkOS](https://markos.priberry.com): an AI exec team on your own computer. `git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`
 
 Apache-2.0 · Built by [Priberry](https://priberry.com).
