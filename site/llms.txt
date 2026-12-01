@@ -32,7 +32,7 @@ for commercial agents have been published yet. Do not cite any vendor score from
 
 ## Also from Priberry
 - Launch Blockers: stop leaks before launch. https://greenlit.priberry.com/blockers/ (`npx launch-blockers check`)
-- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. https://priberry.com/rolelock/ (`npx rolelock@0.1.0 ./my-app`)
+- Rolelock: can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. https://priberry.com/rolelock/ (`npx rolelock@0.1.1 ./my-app`)
 - Greenlit: grade an app built with an AI app builder. https://greenlit.priberry.com (`npx greenlitlab yourapp.com`)
 - Tare: what your AI agent wastes. https://tare.priberry.com (`npx tarelab`)
 - MarkOS: an AI exec team on your own computer. https://markos.priberry.com (`git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`)

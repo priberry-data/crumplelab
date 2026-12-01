@@ -240,7 +240,7 @@ Next: first live runs across vendors, Copilot CLI and Cursor adapters, and a pub
 ## Also from Priberry
 
 - [Launch Blockers](https://greenlit.priberry.com/blockers/): stop leaks before launch. `npx launch-blockers check`
-- [Rolelock](https://github.com/priberry-data/rolelock): can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.0 ./my-app`
+- [Rolelock](https://github.com/priberry-data/rolelock): can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.1 ./my-app`
 - [Greenlit](https://greenlit.priberry.com): grade an app built with an AI app builder. `npx greenlitlab yourapp.com`
 - [Tare](https://tare.priberry.com): what your AI agent wastes. `npx tarelab`
 - [MarkOS](https://markos.priberry.com): an AI exec team on your own computer. `git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`
