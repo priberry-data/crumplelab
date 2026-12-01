@@ -1,11 +1,23 @@
 {
   "name": "priberry",
-  "description": "Priberry's six free tools: Launch Blockers stops leaks before launch, Rolelock finds Supabase users who can raise their own role (npx rolelock@0.1.0 ./my-app), Greenlit grades an app built with an AI app builder, Crumple crash-tests your agent setup for safety, Tare shows and cuts what it wastes in tokens, and MarkOS is an AI exec team on your own computer (https://markos.priberry.com). Rolelock and MarkOS are not plugins here.",
+  "description": "Priberry's six free tools: Launch Blockers stops leaks before launch, Rolelock finds Supabase users who can raise their own role (npx rolelock@0.1.1 ./my-app), Greenlit grades an app built with an AI app builder, Crumple crash-tests your agent setup, Tare shows and cuts what it wastes in tokens, and MarkOS is an AI exec team on your own computer (https://markos.priberry.com). Install priberry for one skill that picks the right tool for your question. MarkOS is an app, not a plugin.",
   "owner": {
     "name": "Priberry",
     "email": "hello@priberry.com"
   },
   "plugins": [
+    {
+      "name": "priberry",
+      "source": "./plugins/priberry",
+      "description": "One skill that picks the right Priberry tool for your question, with the house rules: only your own app, nothing paid or changed without your yes.",
+      "homepage": "https://priberry.com/#tools",
+      "repository": "https://github.com/priberry-data/crumplelab",
+      "license": "Apache-2.0",
+      "author": {
+        "name": "Priberry",
+        "url": "https://priberry.com"
+      }
+    },
     {
       "name": "crumple",
       "source": "./",
@@ -43,6 +55,21 @@
       "description": "Is your AI-built app safe to launch? A grade from A to F for apps built with Lovable, Bolt, v0, Replit or Emergent, with a fix prompt for every problem.",
       "homepage": "https://greenlit.priberry.com",
       "repository": "https://github.com/priberry-data/greenlitlab",
+      "license": "Apache-2.0",
+      "author": {
+        "name": "Priberry",
+        "url": "https://priberry.com"
+      }
+    },
+    {
+      "name": "rolelock",
+      "source": {
+        "source": "github",
+        "repo": "priberry-data/rolelock"
+      },
+      "description": "Checks your Supabase project for a signed-in user who can raise their own role, and an edge function that uses the secret key with an id from the request. Reads files only.",
+      "homepage": "https://priberry.com/rolelock/",
+      "repository": "https://github.com/priberry-data/rolelock",
       "license": "Apache-2.0",
       "author": {
         "name": "Priberry",

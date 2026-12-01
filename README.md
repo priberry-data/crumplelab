@@ -186,7 +186,8 @@ Or one app at a time:
 
 - **Claude Code plugin:** `/plugin marketplace add priberry-data/crumplelab`, then `/plugin install crumple@priberry`
   (or in one step: `/plugin install crumple --marketplace priberry-data/crumplelab`). Adds the skill and the MCP server;
-  ask "is my agent setup safe?"
+  ask "is my agent setup safe?" The same marketplace has all of Priberry's tools: `/plugin install priberry@priberry`
+  adds one skill that picks the right one for your question (Launch Blockers, Rolelock, Greenlit, Crumple or Tare).
 - **Gemini CLI extension:** `gemini extensions install https://github.com/priberry-data/crumplelab`
 - **Skill (Claude Code or Codex):** copy `skills/crumple` into `~/.claude/skills/` or `~/.codex/skills/`.
 - **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.4.3", "mcp"]}`. Tools: `crumple_scan`

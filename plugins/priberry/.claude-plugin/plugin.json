@@ -1,0 +1,15 @@
+{
+  "name": "priberry",
+  "displayName": "Priberry",
+  "version": "0.1.0",
+  "description": "One skill that picks the right Priberry tool for your question: Launch Blockers before you deploy, Rolelock for Supabase roles, Greenlit for your live app, Crumple for your coding agent, Tare for what it costs, and MarkOS for the rest of the company. Every check runs on your computer or against your own app.",
+  "author": {
+    "name": "Priberry",
+    "url": "https://priberry.com"
+  },
+  "homepage": "https://priberry.com/#tools",
+  "repository": "https://github.com/priberry-data/crumplelab",
+  "license": "Apache-2.0",
+  "keywords": ["security", "supabase", "ai-agents", "pre-deploy", "tokens"],
+  "skills": "./skills/"
+}
