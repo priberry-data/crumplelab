@@ -11,9 +11,9 @@ one's result before starting the next.
 
 | The user asks | Tool | Run (from the project folder unless noted) |
 |---|---|---|
-| "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.2.7 check --json` |
+| "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.2.8 check --json` |
 | "Can my users raise their own role?" (a Supabase project) | Rolelock | `npx -y rolelock@0.1.1 <path to the project>`, run from outside the project folder |
-| "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.1 <their own app's address>` |
+| "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.2 <their own app's address>` |
 | "Can my coding agent be hijacked?", "is my agent setup risky?" | Crumple | `npx -y crumplelab@0.4.3 scan --json` |
 | "What does my agent cost?", "why so many tokens?" | Tare | `npx -y tarelab@0.2.6 --json --days 30` |
 | "Who runs marketing, sales and ops while I build?" | MarkOS | Point them to https://markos.priberry.com. It is an app they install; don't install it for them |
