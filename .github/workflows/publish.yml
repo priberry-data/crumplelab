@@ -52,12 +52,13 @@ jobs:
           [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
           gh release create "v$v" --title "v$v" --notes-file notes.md --verify-tag
       # MCP registry (registry.modelcontextprotocol.io), signed in with this workflow's GitHub OIDC token,
-      # as in the registry's GitHub Actions docs. The step stops if server.json's versions don't match package.json.
+      # as in the registry's GitHub Actions docs. Runs on tag pushes and on a manual run (workflow_dispatch),
+      # which registers the version in server.json if the tag-push run could not; it skips one already registered. The step stops if server.json's versions don't match package.json.
       - name: Install cosign
-        if: github.event_name == 'push' && hashFiles('server.json') != ''
+        if: hashFiles('server.json') != ''
         uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
       - name: Download and verify mcp-publisher
-        if: github.event_name == 'push' && hashFiles('server.json') != ''
+        if: hashFiles('server.json') != ''
         env:
           MCP_PUBLISHER_VERSION: v1.8.1 # pinned; update on purpose
         run: |
@@ -76,7 +77,7 @@ jobs:
           tar xzf "$archive" mcp-publisher
           rm -f "$archive" "$archive.sigstore.json"
       - name: Publish to the MCP registry
-        if: github.event_name == 'push' && hashFiles('server.json') != ''
+        if: hashFiles('server.json') != ''
         run: |
           set -euo pipefail
           node -e 'const p=require("./package.json"),s=require("./server.json"); const bad=[s.version,...s.packages.map((x)=>x.version)].filter((v)=>v!==p.version); if(bad.length){console.error("server.json versions "+bad+" do not match package.json "+p.version);process.exit(1)}'
@@ -84,8 +85,9 @@ jobs:
           url="https://registry.modelcontextprotocol.io/v0.1/servers/$(node -p "encodeURIComponent('$name')")/versions/$v"
           if [ "$(curl -s -o /dev/null -w '%{http_code}' "$url")" = "200" ]; then echo "$name $v is already in the MCP registry"; exit 0; fi
           ./mcp-publisher login github-oidc
-          # The registry checks the npm package, which can take a minute to show up after publishing.
-          for i in 1 2 3 4 5; do ./mcp-publisher publish && exit 0; echo "retrying in 30s"; sleep 30; done
+          # The registry checks the npm package itself, and its view can lag npm by several minutes
+          # (0.5.0 and 0.5.1 both ran out of a 2.5 minute window). Wait up to 15 minutes.
+          for i in $(seq 1 30); do ./mcp-publisher publish && exit 0; echo "not visible to the registry yet, retrying in 30s"; sleep 30; done
           exit 1
       - name: Dry run
         if: github.event_name != 'push'
