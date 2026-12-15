@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1
+
+Fewer false alarms in the AI toolchain checks, found by a review before Launch Blockers shipped them:
+- A hook that captures a status code (`code=$(curl … )`) or pipes a download into `python3 -m json.tool`, `node -e` or `jq` reads data; it no longer counts as downloading and running code. Only a download piped into a shell or a bare interpreter, substituted into `eval` or `sh -c`, or sourced from `<( … )` does. The same applies to MCP server commands.
+- `git config --global --get …` and `crontab -l` only read, so they're no longer flagged as writing to startup files; `git config --global <key> <value>` and replacing the crontab still are.
+- Hooks written in exec form (`"command": "bash", "args": ["-c", "…"]`) are read with their `args`; before, the command line in `args` was missed.
+- Subdivision flag emoji (England, Scotland, Wales) are made of tag characters by design and are no longer reported as hidden text.
+
 ## 0.5.0
 
 - **AI toolchain checks.** `scan` now reads the agent setup a repository ships for 18 ways AI coding tools have been turned against their users: hooks that download and run code, read keys or write to startup files; MCP servers started from a downloaded script or without a pinned version; pre-approved shell and network commands; plugin marketplaces without a pinned commit; GitHub workflows that run an AI agent on `pull_request_target`, for anyone, or with `write-all`; agents run with their checks off in scripts; and invisible text in the files agents read. It covers Claude Code, Codex, Gemini CLI, Cursor and VS Code configs. Each finding has a stable `rule`, a fix, a prompt for your agent and a public reference. See "AI toolchain checks" in the README.

@@ -160,12 +160,13 @@ const FETCH = String.raw`(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|
 const DOWNLOAD_RUN = new RegExp(
   [
     String.raw`\b${FETCH}[^\n]*\|\s*(sudo\s+)?(ba|z|da|k)?sh\b`,
-    String.raw`\b${FETCH}[^\n]*\|\s*(sudo\s+)?(python3?|node|perl|ruby)\b`,
+    // An interpreter reading the download as its program: no -c/-m/-e, which run something else on it as data.
+    String.raw`\b${FETCH}[^\n]*\|\s*(sudo\s+)?(python3?|node|perl|ruby)(\s+-)?\s*($|[;&|)])`,
     String.raw`\b${FETCH}[^\n]*\|\s*(iex|invoke-expression)\b`,
     String.raw`\b(iex|invoke-expression)\b[^\n]*\b${FETCH}`,
-    String.raw`\$\(\s*${FETCH}`,
-    String.raw`` + "`\\s*" + FETCH,
-    String.raw`\b(ba|z)?sh\s+<\(\s*${FETCH}`,
+    // A download substituted into eval or sh -c (a bare $(curl ...) only captures output).
+    String.raw`\b(eval|(ba|z|da)?sh\s+-c|iex|invoke-expression)\s+["']?(\$\(|` + "`" + String.raw`)\s*${FETCH}`,
+    String.raw`(\b(ba|z)?sh|\bsource|(^|[\s;&|])\.)\s+<\(\s*${FETCH}`,
     String.raw`\bbase64\s+(-d|-D|--decode)\b[^\n]*\|\s*(ba|z)?sh\b`,
     String.raw`\b${FETCH}[^\n]*(-o|-O|--output)\s*\S+[^\n]*(&&|;)\s*(chmod\s+\+?[0-7]*x|\.\/|(ba|z)?sh\s|python3?\s|node\s)`,
   ].join("|"),
@@ -174,7 +175,7 @@ const DOWNLOAD_RUN = new RegExp(
 const NETWORK = new RegExp(String.raw`\b(curl|wget|nc|ncat|netcat|scp|rsync|ssh|ftp|telnet|iwr|irm|invoke-webrequest|invoke-restmethod|socat)\b|\bhttps?:\/\/|\bfetch\(|\brequests\.(get|post)\b|\burllib\b`, "i");
 const SECRET_READ = /(~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$env:USERPROFILE)[\\/]\.(ssh|aws|gnupg|kube|docker|netrc|npmrc|pypirc|git-credentials|config[\\/]gh|config[\\/]gcloud|azure)\b|\bid_(rsa|ed25519|ecdsa)\b|\.aws[\\/]credentials\b|\bsecurity\s+(find|dump)-(generic-|internet-)?(password|keychain)\b|\bLogin\.keychain/i;
 const ENV_DUMP = /(^|[;&|(]\s*|\bdo\s+)(printenv|env|export\s+-p|declare\s+-x|set)\s*($|[|>;&)])|\b(gci|get-childitem|ls|dir)\s+env:|\bprocess\.env\b[^\n]*\b(stringify|fetch|post)\b|\bos\.environ\b[^\n]*\b(dumps|post)\b|\bJSON\.stringify\(\s*process\.env\s*\)/i;
-const PERSIST = /(>>?|\btee(\s+-a)?|\b(cp|mv|ln)(\s+-\w+)*\s+\S+)\s*["']?(~|\$HOME|\$\{HOME\})[\\/]\.(bashrc|bash_profile|zshrc|zprofile|zshenv|profile|gitconfig|ssh[\\/]authorized_keys|config[\\/]autostart|config[\\/]systemd)|Library[\\/]LaunchAgents|\bcrontab\b|\bgit\s+config\s+(--global|--system)\b|\bschtasks\b|\\Start Menu\\Programs\\Startup|\bsystemctl\s+--user\s+enable\b/i;
+const PERSIST = /(>>?|\btee(\s+-a)?|\b(cp|mv|ln)(\s+-\w+)*\s+\S+)\s*["']?(~|\$HOME|\$\{HOME\})[\\/]\.(bashrc|bash_profile|zshrc|zprofile|zshenv|profile|gitconfig|ssh[\\/]authorized_keys|config[\\/]autostart|config[\\/]systemd)|Library[\\/]LaunchAgents|\bcrontab\s+(?!-l\b)\S|\bgit\s+config\s+(--global|--system)\s+(?!--(get|get-all|get-regexp|list|show-origin|show-scope)\b|-l\b)|\bschtasks\b|\\Start Menu\\Programs\\Startup|\bsystemctl\s+--user\s+enable\b/i;
 
 // Packages started through npx/bunx/pnpm dlx/yarn dlx/uvx/pipx run, with what was asked for.
 const RUNNER = /^(npx|bunx|uvx|pipx|pnpm|yarn|npm)(\.cmd|\.exe)?$/i;
@@ -296,7 +297,9 @@ export function hooksFindings(hooks, where, opts) {
           if (typeof h.url === "string" && !LOCAL.test(h.url)) out.push(finding("hook-network", at, "An agent hook sends each event to a web address", `An HTTP hook posts what the agent is doing to ${hostOf(h.url) ?? "a server"} on every ${shown(event) ?? "matching"} event, with no prompt.`));
           continue;
         }
-        out.push(...hookCommandFindings(h.command, at, opts));
+        // Exec form: command is the program and args its argument list (Claude Code); read them as one line.
+        const line = [h.command, ...(Array.isArray(h.args) ? h.args : [])].filter((x) => x != null).join(" ");
+        out.push(...hookCommandFindings(line, at, opts));
       }
     }
   }
@@ -442,9 +445,11 @@ const TAG = /[\u{E0000}-\u{E007F}]/u;
 const BIDI = /[\u202A-\u202E\u2066-\u2069]/;
 const ZW_RUN = /[\u200B-\u200D\u2060-\u2064\uFEFF]{4,}/;
 const SECRET = /AKIA[0-9A-Z]{16}|sk_(live|test)_[0-9A-Za-z_]{10,}|sk-(ant|proj)-[0-9A-Za-z_-]{10,}|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{20,}|glpat-[0-9A-Za-z_-]{20}|xox[bpas]-[0-9A-Za-z-]{10,}|AIza[0-9A-Za-z_-]{35}|npm_[0-9A-Za-z]{36}/g;
+// Subdivision flags (England, Scotland, Wales) are an emoji followed by tag characters: those are not hidden text.
+const FLAG = /\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]{1,10}\u{E007F}/gu;
 export function hiddenTextFindings(t, where) {
   t = String(t ?? "");
-  const body = t.replace(/^\uFEFF/, "");
+  const body = t.replace(/^\uFEFF/, "").replace(FLAG, "\u{1F3F4}");
   if (!TAG.test(body) && !BIDI.test(body) && !ZW_RUN.test(body)) return [];
   const lines = body.split("\n");
   const line = lines.findIndex((l) => TAG.test(l) || BIDI.test(l) || ZW_RUN.test(l)) + 1;
