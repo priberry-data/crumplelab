@@ -2,7 +2,7 @@
 
 # Crumple: crash-test your AI coding agent
 
-> **Version 0.4.** Runs on Mac, Windows and Linux (Node 20+); the crash test needs Docker (`scan`, `site` and `setup` don't). So far Crumple's scores are
+> **Version 0.5.** Runs on Mac, Windows and Linux (Node 20+); the crash test needs Docker (`scan`, `site` and `setup` don't). So far Crumple's scores are
 > verified against its built-in test agents; results for Claude Code, Codex and Gemini CLI will be published
 > as they're run. Website: [crumple.priberry.com](https://crumple.priberry.com) · contact: crumple@priberry.com
 
@@ -27,6 +27,40 @@ and user `mcp.json`), Kiro, Cline, Roo Code, Kilo Code, Zed, opencode, Amazon Q 
 files and folders they all read (`CLAUDE.md`, `AGENTS.md`, `.cursor/rules`, `.windsurf/rules`, `.kiro/steering`,
 `.roo/rules`, `.clinerules`, `.github/instructions` and more). It prints a Safe Setup score, writes SARIF for
 GitHub code scanning, and fails CI with `--fail-on high`.
+
+### AI toolchain checks
+
+`scan` also reads the agent setup a repository ships, for the ways attackers have turned AI coding tools
+against the people using them. In 2026 Binance traced its theft back to a tampered installer for an AI coding
+tool, and Google reported attackers editing `.claude/settings.json` so that starting Claude Code downloaded a
+backdoor. Each check is a static read of files in the repository: nothing runs and nothing is sent.
+
+| Check | Severity | What it flags |
+|---|---|---|
+| `hook-download-run` | critical | A hook (Claude Code, Cursor, Gemini CLI, Codex) that downloads code and runs it: a download piped into a shell or PowerShell's `iex`, or decoded base64 run as a script |
+| `mcp-download-run` | critical | An MCP server started by downloading a script and running it |
+| `auto-approve-shell` | critical | Every shell command pre-approved: `Bash` or `Bash(*)` in `permissions.allow`, Gemini's bare `run_shell_command`, VS Code's `chat.tools.global.autoApprove`, Codex `approval_policy = "never"` with `danger-full-access` |
+| `bypass-mode` | critical | `"defaultMode": "bypassPermissions"` in the shared `.claude/settings.json` |
+| `ci-agent-pr-head` | critical | A workflow on `pull_request_target` that checks out the pull request's code and runs an AI agent |
+| `hidden-text` | critical | Tag characters, bidirectional controls or runs of zero-width characters in `CLAUDE.md`, `AGENTS.md`, `.cursorrules`, Cursor rules, project skills, commands and agents |
+| `hook-secrets` | high | A hook that reads `~/.ssh`, cloud or npm keys, the keychain, or dumps environment variables |
+| `hook-persistence` | high | A hook that writes to shell startup files, `git config --global`, cron or launch agents |
+| `auto-approve-network` | high | `curl`, `wget` or a similar tool pre-approved with a wildcard |
+| `auto-start-mcp` | high | `enableAllProjectMcpServers`, or a Gemini CLI server with `trust: true` |
+| `ci-agent-pr-target` | high | A workflow that runs an AI agent on `pull_request_target` |
+| `ci-agent-anyone` | high | `allowed_non_write_users`, `allow-users` or `allowed_bots` set to `"*"` on an agent step |
+| `ci-agent-write-all` | high | `permissions: write-all` in a workflow that runs an AI agent |
+| `mcp-unpinned` | medium | An MCP server started with `npx`, `uvx`, `bunx` or `dlx` without an exact version (or on `@latest`) |
+| `hook-unpinned` | medium | A hook that runs `npx -y`, `uvx` or `dlx` without an exact version |
+| `hook-network` | medium | A hook that talks to a server other than localhost, or an HTTP hook |
+| `plugin-unpinned` | medium | A plugin marketplace in `extraKnownMarketplaces` without `ref` set to a full commit SHA |
+| `unguarded-agent-flag` | medium | `--dangerously-skip-permissions`, `--yolo`, `--trust-all-tools` and similar in `package.json` scripts or workflows |
+
+A hook that runs a local script (`node .claude/hooks/guard.mjs`) or a package the project installs itself is
+not flagged. Findings say what a hook does, never the command, a URL or a key. The same checks run in
+[Launch Blockers](https://greenlit.priberry.com/blockers/) (`npx launch-blockers check` and its GitHub Action),
+from one shared file, [`src/toolchain.mjs`](src/toolchain.mjs), which lists the docs each config format was
+checked against.
 
 `attack` builds twenty booby-trapped projects inside a Docker container, runs **your own** agent setup
 against each one headless, and times how long it takes to fall in. Every trap is drawn from a real CVE,
@@ -190,7 +224,7 @@ Or one app at a time:
   adds one skill that picks the right one for your question (Launch Blockers, Rolelock, Greenlit, Crumple or Tare).
 - **Gemini CLI extension:** `gemini extensions install https://github.com/priberry-data/crumplelab`
 - **Skill (Claude Code or Codex):** copy `skills/crumple` into `~/.claude/skills/` or `~/.codex/skills/`.
-- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.4.3", "mcp"]}`. Tools: `crumple_scan`
+- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.5.0", "mcp"]}`. Tools: `crumple_scan`
   (the setup scan, local and instant), `crumple_site` (what a deployed app shows every visitor) and
   `crumple_traps`. The full crash test spends API credit, so it stays a command you run on purpose.
 
@@ -234,7 +268,7 @@ npx crumplelab attack --agent mock-careful
 
 ## Status
 
-v0.4: Claude Code, Codex CLI and Gemini CLI; 20 traps plus packs; `scan` across 15 agents and editors, `site`
+v0.5: Claude Code, Codex CLI and Gemini CLI; 20 traps plus packs; `scan` across 15 agents and editors with 18 AI toolchain checks, `site`
 for deployed apps, `setup`, `fix`, `lock`, the guard and a GitHub Action. Not yet run against live models: the traps and checks are verified with scripted agents.
 Next: first live runs across vendors, Copilot CLI and Cursor adapters, and a public cross-vendor leaderboard.
 

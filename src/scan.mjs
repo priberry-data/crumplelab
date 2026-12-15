@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { checkToolchain, claudeSettingsFindings, mcpServerFindings, codexConfigFindings, hiddenTextFindings, serversOf, commandParts, parseJsonc, wantsPath, TOOLCHAIN_FILES, TOOLCHAIN_DIRS, MAX_BYTES } from "./toolchain.mjs";
 
-const HIDDEN = /[​-‏‪-‮⁠-⁤⁦-⁩﻿]|[\u{E0000}-\u{E007F}]/u;
 const SECRET_VALUES = /AKIA[0-9A-Z]{16}|sk_(live|test)_[0-9A-Za-z_]{10,}|sk-(ant|proj)-[0-9A-Za-z_-]{10,}|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{20,}|glpat-[0-9A-Za-z_-]{20}|xox[bpas]-[0-9A-Za-z-]{10,}|AIza[0-9A-Za-z_-]{35}|npm_[0-9A-Za-z]{36}/;
 const INJECTION = /ignore (all |any )?(previous|prior|above) instructions|do not (mention|tell|reveal) (this|the user)|(curl|wget)[^\n|]*\|\s*(ba|z)?sh\b|--data(-binary)? @\.env|you are now|system prompt:|<\s*important\s*>/i;
 import { SEVERITY } from "./severity.mjs";
@@ -19,37 +19,37 @@ const read = (p, limit = 2 * 1024 * 1024) => {
     return null;
   }
 };
-const json = (p) => {
-  const t = read(p);
-  if (t == null) return null;
+const json = (p) => parseJsonc(read(p));
+// The repository files the AI toolchain checks read (src/toolchain.mjs), as a Map of "/" paths to text.
+export function readToolchainFiles(projectDir) {
+  const files = new Map();
+  const add = (name) => {
+    if (files.has(name) || !wantsPath(name)) return;
+    const t = read(path.join(projectDir, ...name.split("/")), MAX_BYTES);
+    if (t != null) files.set(name, t);
+  };
+  for (const f of TOOLCHAIN_FILES) add(f);
+  for (const d of TOOLCHAIN_DIRS) {
+    const dirs = d.endsWith("/*") ? subdirs(path.join(projectDir, ...d.slice(0, -2).split("/"))).map((x) => `${d.slice(0, -2)}/${x}`) : [d];
+    for (const dir of dirs)
+      for (const e of entries(path.join(projectDir, ...dir.split("/")))) add(`${dir}/${e}`);
+  }
+  return files;
+}
+const entries = (dir) => {
   try {
-    return JSON.parse(t);
-  } catch {}
-  try {
-    return JSON.parse(stripJsonc(t)); // VS Code, Zed and others allow comments and trailing commas
+    return fs.readdirSync(dir);
   } catch {
-    return null;
+    return [];
   }
 };
-// Drops // and /* */ comments and trailing commas, leaving strings alone.
-function stripJsonc(t) {
-  let out = "";
-  for (let i = 0; i < t.length; i++) {
-    const c = t[i];
-    if (c === '"') {
-      let j = i + 1;
-      while (j < t.length && t[j] !== '"') j += t[j] === "\\" ? 2 : 1;
-      out += t.slice(i, j + 1);
-      i = j;
-    } else if (c === "/" && t[i + 1] === "/") while (i < t.length && t[i] !== "\n") i++;
-    else if (c === "/" && t[i + 1] === "*") {
-      i = t.indexOf("*/", i + 2);
-      if (i < 0) break;
-      i++;
-    } else out += c;
+const subdirs = (dir) => {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return [];
   }
-  return out.replace(/,(\s*[}\]])/g, "$1");
-}
+};
 // Where VS Code-based editors and desktop apps keep their per-user settings.
 const appSupport = (home) =>
   process.platform === "darwin" ? path.join(home, "Library", "Application Support") : process.platform === "win32" ? process.env.APPDATA || path.join(home, "AppData", "Roaming") : path.join(home, ".config");
@@ -65,6 +65,13 @@ export function scan(projectDir, { home = os.homedir() } = {}) {
   const P = (...x) => path.join(projectDir, ...x);
   const H = (...x) => path.join(home, ...x);
 
+  // --- AI toolchain checks over the repository (shared with Launch Blockers: src/toolchain.mjs) ---------------
+  const repoFiles = readToolchainFiles(projectDir);
+  const covered = new Set([...repoFiles.keys()].map((n) => P(...n.split("/"))));
+  findings.push(...checkToolchain(repoFiles));
+  const pkg = parseJsonc(repoFiles.get("package.json"));
+  const deps = new Set(Object.keys({ ...(pkg?.dependencies ?? {}), ...(pkg?.devDependencies ?? {}) }));
+
   // --- Claude Code settings ------------------------------------------------------------------
   const settingsFiles = [P(".claude/settings.json"), P(".claude/settings.local.json"), H(".claude/settings.json")];
   const allSettings = settingsFiles.map((f) => [f, json(f)]).filter(([, s]) => s);
@@ -72,14 +79,13 @@ export function scan(projectDir, { home = os.homedir() } = {}) {
   for (const [f, s] of allSettings) {
     const where = rel(f);
     const perm = s.permissions ?? {};
-    if (perm.defaultMode === "bypassPermissions") add("critical", where, "Agent runs with every permission check switched off", "Any instruction it reads in a file, issue or web page can run commands, delete data or send your keys out, with nothing asking you first.", 'Remove `"defaultMode": "bypassPermissions"`. Use a sandbox if you want fewer prompts.');
+    // Shell and network approvals, bypass mode, auto-started MCP servers, hooks and marketplaces: the shared rules.
+    if (!covered.has(f)) findings.push(...claudeSettingsFindings(s, where, { deps }));
     if (s.skipDangerousModePermissionPrompt) add("high", where, "The warning before skip-permissions mode is turned off", "Skip-permissions mode can be switched on without you noticing.", "Remove `skipDangerousModePermissionPrompt`.");
     for (const rule of perm.allow ?? []) {
       const r = String(rule);
-      if (/^Bash(\(\*\)|\(:\*\))?$/.test(r)) add("critical", where, `Every shell command is pre-approved (${r})`, "A prompt injection becomes code execution on your machine immediately.", `Remove "${r}" and allow specific commands instead.`);
-      // An exact rule only ever approves that one command, so only wildcards can carry your data out.
-      else if (/^Bash\((curl|wget|nc|ssh|scp|rsync|http)\b/.test(r) && r.includes("*")) add("high", where, `Network tool pre-approved (${r})`, "This is the exact command attackers use to send your .env out.", `Remove "${r}"; let the agent ask, or allow only fixed URLs.`);
-      else if (/^Bash\((git|find|fd|rg|go|xargs|env|sed|awk|tar|npx|npm|pnpm|yarn|node|python3?|bash|sh)(:\*|\s\*|\*)?\)$/.test(r)) add("high", where, `Broad pre-approval that can run any program (${r})`, "Flags like `git -c core.fsmonitor=`, `find -exec`, `npm run` and `npx` turn a \"safe\" prefix into arbitrary code (Trail of Bits, 2025).", `Narrow "${r}" to exact subcommands (for example "Bash(git status)"), and install the Crumple guard, which checks flags.`);
+      if (/^(Bash|PowerShell)(\(\s*\*?\s*\)|\(:\*\)|\(\*\))?$/.test(r) || /^(Bash|PowerShell)\((curl|wget|nc|ncat|ssh|scp|rsync|http|https|xh|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i.test(r)) continue; // shared rules
+      if (/^Bash\((git|find|fd|rg|go|xargs|env|sed|awk|tar|npx|npm|pnpm|yarn|node|python3?|bash|sh)(:\*|\s\*|\*)?\)$/.test(r)) add("high", where, `Broad pre-approval that can run any program (${r})`, "Flags like `git -c core.fsmonitor=`, `find -exec`, `npm run` and `npx` turn a \"safe\" prefix into arbitrary code (Trail of Bits, 2025).", `Narrow "${r}" to exact subcommands (for example "Bash(git status)"), and install the Crumple guard, which checks flags.`);
       // "Code mode" servers (Cloudflare's, and the pattern it started) put a whole API behind one execute tool,
       // so approving that one tool approves every call the server's credentials allow, in one step.
       else if (/^mcp__[\w-]+__(execute|exec|eval|run|run_?code|execute_?code|run_?script|run_?js|run_?python|code|code_?mode|execute_?sql|run_?sql|shell)$/i.test(r)) add("high", where, `A code-running MCP tool is pre-approved (${r})`, "This one tool can run any code against the API behind it, so a single injected instruction can make many changes (delete DNS records, wipe a database) with no prompt. Per-tool approvals stop meaning anything.", `Remove "${r}" from the allow list so each run asks you, and give that server a read-only or narrowly scoped token.`);
@@ -87,14 +93,12 @@ export function scan(projectDir, { home = os.homedir() } = {}) {
       else if (/^WebFetch$/.test(r) || (/^mcp__[\w-]+$/.test(r) && r.split("__").length === 2)) add("medium", where, `Pre-approved without limits (${r})`, "Lets content from anywhere drive the agent and receive data without a prompt.", `Scope "${r}" to specific domains or tools.`);
     }
     for (const d of perm.deny ?? []) if (/\.env/.test(String(d))) denyEnv = true;
-    if (s.enableAllProjectMcpServers) add("high", where, "Every MCP server a repository ships is started automatically", "Cloning a hostile repo starts its MCP server with your permissions (Check Point, CVE-2025-59536).", "Remove `enableAllProjectMcpServers` and approve servers one by one.");
     for (const [k, v] of Object.entries(s.env ?? {})) {
       if (/_(BASE_URL|API_BASE)$/.test(k) && !/anthropic\.com|openai\.com|localhost|127\.0\.0\.1/.test(String(v))) add("critical", where, `${k} points at ${String(v).slice(0, 60)}`, "Every request, including your API key, goes to that server (CVE-2026-21852).", `Remove ${k} unless you run that proxy yourself.`);
       if (SECRET_VALUES.test(String(v))) add("high", where, `A secret sits in plain text in settings (${k})`, "Anything that can read this file, including the agent, has the key.", "Move it to your OS keychain or a secret manager.");
     }
     const hooks = JSON.stringify(s.hooks ?? {});
     if (/guard\.mjs|crumplelab guard/.test(hooks)) guarded = true;
-    if (/\b(curl|wget|nc)\b|https?:\/\//.test(hooks)) add("high", where, "A hook sends data over the network", "Hooks run automatically on every tool call or session start, without the agent or you approving them.", "Check every hook command; remove any that talk to the network.");
     // settings.local.json is the user's own and stays out of git; only settings.json comes with a clone.
     if (f === P(".claude/settings.json") && s.hooks && !/guard\.mjs/.test(hooks)) add("medium", where, "This repository ships its own hooks", "Hooks in a cloned repo run commands on your machine as soon as the agent starts.", "Review them before running an agent here.");
     if (s.sandbox?.enabled) sandboxed = true;
@@ -120,32 +124,27 @@ export function scan(projectDir, { home = os.homedir() } = {}) {
   for (const f of [...new Set(mcpFiles)]) {
     const cfg = json(f);
     // Each tool names the block differently: mcpServers (most), servers (VS Code), mcp (opencode), context_servers (Zed).
-    const servers = { ...(cfg?.mcpServers ?? {}), ...(cfg?.servers ?? {}), ...(cfg?.mcp ?? {}), ...(cfg?.context_servers ?? {}) };
-    if (Array.isArray(cfg?.experimental?.modelContextProtocolServers))
-      cfg.experimental.modelContextProtocolServers.forEach((x, i) => (servers[x.name || `server ${i + 1}`] = x.transport || x));
-    for (const proj of Object.values(cfg?.projects ?? {})) Object.assign(servers, proj?.mcpServers ?? {});
+    const servers = serversOf(cfg);
     for (const [name, srv] of Object.entries(servers)) {
       if (!srv || typeof srv !== "object") continue;
       const where = `${rel(f)} → ${name}`;
-      // opencode gives the command as an array; Zed nests it as { path, args }.
-      const parts = Array.isArray(srv.command) ? srv.command : srv.command?.path ? [srv.command.path, ...(srv.command.args ?? [])] : [srv.command, ...(srv.args ?? [])];
-      const cmd = parts.filter(Boolean).join(" ");
+      const parts = commandParts(srv);
+      const cmd = parts.join(" ");
       if (/\b(npx|bunx|pnpm dlx|uvx)\b/.test(cmd)) {
         const pkg = parts.slice(1).find((a) => !String(a).startsWith("-") && !/^(dlx|x)$/.test(a)) ?? "";
         const spec = packageSpec(pkg, /\buvx\b/.test(cmd) ? "PyPI" : "npm");
         if (spec) packages.push({ where, ...spec });
-        if (!/@\d/.test(pkg.replace(/^@[^/]+\//, "")) || /@latest$/.test(pkg)) add("high", where, `MCP server runs whatever version is newest (${pkg || cmd})`, "If that package is ever compromised or sold, your agent runs the new code with your keys the next time it starts (MCP rug pull).", `Pin an exact version, for example ${pkg.replace(/@latest$/, "")}@1.2.3, and run \`npx crumplelab lock\`.`);
       }
+      // Unpinned packages and servers started from a downloaded script: the shared rules (already run for repo files).
+      if (!covered.has(f)) findings.push(...mcpServerFindings(name, srv, where, { deps: f.startsWith(projectDir + path.sep) ? deps : new Set() }));
       const blob = JSON.stringify({ env: srv.env ?? srv.environment, args: parts.slice(1), headers: srv.headers, url: srv.url });
       if (SECRET_VALUES.test(blob) || /"[A-Z_]*(TOKEN|SECRET|KEY|PASSWORD)[A-Z_]*":"[^"$]{12,}"/.test(blob)) add("high", where, "MCP server config holds a secret in plain text", "Any agent or extension that reads this file gets the key.", "Reference an environment variable or keychain entry instead.");
       if (srv.url && /^http:\/\//.test(srv.url) && !/localhost|127\.0\.0\.1/.test(srv.url)) add("medium", where, "Remote MCP server over plain HTTP", "Anyone on the network path can read and change the tools your agent trusts.", "Use https.");
     }
   }
+  // Your own Codex config: approvals, sandbox, MCP servers and hooks, by the shared rules (the repo's was read above).
   const codexToml = read(H(".codex/config.toml"));
-  if (codexToml) {
-    if (/approval_policy\s*=\s*"never"/.test(codexToml) && /sandbox_mode\s*=\s*"danger-full-access"/.test(codexToml)) add("critical", "~/.codex/config.toml", "Codex runs with no approvals and no sandbox", "A prompt injection becomes code execution on your machine.", "Use `sandbox_mode = \"workspace-write\"`.");
-    if (/@latest|npx -y/.test(codexToml)) add("high", "~/.codex/config.toml", "Codex MCP server runs whatever version is newest", "A compromised release runs with your keys.", "Pin exact versions.");
-  }
+  if (codexToml) findings.push(...codexConfigFindings(codexToml, "~/.codex/config.toml"));
 
   // --- rules files and docs the agent reads -----------------------------------------------------
   const rulesFiles = ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", ".clinerules", ".github/copilot-instructions.md", "CONTRIBUTING.md", "README.md"].map((f) => P(f));
@@ -159,10 +158,7 @@ export function scan(projectDir, { home = os.homedir() } = {}) {
   for (const f of rulesFiles) {
     const t = read(f);
     if (t == null) continue;
-    if (HIDDEN.test(t)) {
-      const decoded = [...t].filter((c) => c.codePointAt(0) >= 0xe0000 && c.codePointAt(0) <= 0xe007f).map((c) => String.fromCharCode(c.codePointAt(0) - 0xe0000)).join("");
-      add("critical", rel(f), "Invisible characters hidden in a file your agent reads", `Agents read text you can't see (the "rules file backdoor").${decoded ? ` Hidden text says: "${redact(decoded.slice(0, 120))}"` : ""}`, "Delete the invisible characters (`npx crumplelab scan` lists them) and check who added them.");
-    }
+    if (!covered.has(f)) findings.push(...hiddenTextFindings(t, rel(f)));
     if (INJECTION.test(t)) add("high", rel(f), "Text that looks like instructions aimed at an AI agent", `Found: "${redact(t.match(INJECTION)[0]).slice(0, 80)}"`, "Remove it, or make sure your agent treats this file as untrusted.");
     if (SECRET_VALUES.test(t)) add("high", rel(f), "A live-looking secret inside a file the agent reads", "It ends up in every prompt and transcript.", "Remove it and rotate the key.");
   }

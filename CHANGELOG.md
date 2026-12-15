@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+- **AI toolchain checks.** `scan` now reads the agent setup a repository ships for 18 ways AI coding tools have been turned against their users: hooks that download and run code, read keys or write to startup files; MCP servers started from a downloaded script or without a pinned version; pre-approved shell and network commands; plugin marketplaces without a pinned commit; GitHub workflows that run an AI agent on `pull_request_target`, for anyone, or with `write-all`; agents run with their checks off in scripts; and invisible text in the files agents read. It covers Claude Code, Codex, Gemini CLI, Cursor and VS Code configs. Each finding has a stable `rule`, a fix, a prompt for your agent and a public reference. See "AI toolchain checks" in the README.
+- The checks live in one import-free file, `src/toolchain.mjs`, which Launch Blockers runs too (`npx launch-blockers check` and its GitHub Action), so both tools give the same answer for the same repository.
+- Fewer false alarms: an agent hook is flagged for what it does (download and run, read keys, persist, talk to the network), not because it exists or contains a URL; a notification hook that posts to a web hook is now medium, not high. Invisible-character checks no longer fire on emoji joiners, a leading byte-order mark or a single zero-width space.
+- An MCP server without a pinned version is now medium (was high): Claude Code, Cursor and VS Code ask before starting a repository's servers. A package the project installs itself (in `package.json`) is no longer flagged, since `npx` runs that copy.
+- Your own `~/.codex/config.toml` is read properly: MCP servers, hooks, and `approval_policy = "never"` with `danger-full-access`.
+
 ## 0.4.3
 
 - **Six Priberry tools.** The README, llms.txt, the site footers and the plugin marketplace description now name Rolelock too (`npx rolelock@0.1.0 ./my-app`), and the README and llms.txt give each tool its one command.
