@@ -31,7 +31,7 @@ GitHub code scanning, and fails CI with `--fail-on high`.
 ### AI toolchain checks
 
 `scan` also reads the agent setup a repository ships, for the ways attackers have turned AI coding tools
-against the people using them. In 2026 Binance traced its theft back to a tampered installer for an AI coding
+against the people using them. Binance says the first foothold in its October 2026 theft was a modified installer for an AI coding
 tool, and Google reported attackers editing `.claude/settings.json` so that starting Claude Code downloaded a
 backdoor. Each check is a static read of files in the repository: nothing runs and nothing is sent.
 
