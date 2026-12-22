@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **`crumple scan <folder>` scans that folder.** Until now the folder was ignored and the current one was scanned, so the report could be about the wrong project. A folder that doesn't exist is an error (exit 2).
+
 ## 0.5.1
 
 Fewer false alarms in the AI toolchain checks, found by a review before Launch Blockers shipped them:

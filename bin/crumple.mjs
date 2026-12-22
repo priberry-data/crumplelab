@@ -124,8 +124,14 @@ if (positionals[0] === "mcp") {
 } else if (positionals[0] === "scan") {
   const { scan, grade, toSarif, SEVERITY } = await import("../src/scan.mjs");
   const quiet = opt.json || opt.sarif;
-  let result = quiet ? scan(process.cwd()) : await spin("reading your agent setup the way an attacker would", async () => {
-    const r = scan(process.cwd());
+  // The folder to scan: the one named, else this one. A mistyped folder is an error, never a scan of somewhere else.
+  const dir = path.resolve(positionals[1] ?? ".");
+  if (positionals.length > 2 || !fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+    console.error(positionals.length > 2 ? "crumple: scan takes one folder" : `crumple: "${positionals[1]}" isn't a folder`);
+    process.exit(2);
+  }
+  let result = quiet ? scan(dir) : await spin("reading your agent setup the way an attacker would", async () => {
+    const r = scan(dir);
     await new Promise((ok) => setTimeout(ok, 350));
     return r;
   });
@@ -140,7 +146,7 @@ if (positionals[0] === "mcp") {
   if (opt.json) console.log(JSON.stringify(result, null, 2));
   else {
     const col = { critical: c.red, high: c.red, medium: c.yellow, low: c.dim };
-    console.log(`\n${c.bold("Crumple scan")} · ${process.cwd()}\n`);
+    console.log(`\n${c.bold("Crumple scan")} · ${dir}\n`);
     for (const f of result.findings) {
       console.log(`${col[f.severity](f.severity.toUpperCase().padEnd(8))} ${c.bold(f.title)} ${c.dim(`(${f.where})`)}`);
       console.log(`         ${f.why}`);
@@ -240,7 +246,7 @@ if (positionals[0] === "mcp") {
     console.log(`Run any command with npx (npx crumplelab scan), or npm i -g crumplelab to type crumple.
 
 Usage: crumple attack [options]
-       crumple scan [--cves] [--sarif f] [--fail-on high]   instant local audit of your agent setup (no key, no Docker); --cves also checks MCP servers against osv.dev
+       crumple scan [folder] [--cves] [--sarif f] [--fail-on high]   instant local audit of your agent setup (no key, no Docker); --cves also checks MCP servers against osv.dev
        crumple setup [--dry-run] [--undo]       add Crumple to every AI coding app here (Cursor, VS Code, Windsurf, Claude, Codex, Gemini CLI, Cline, Kiro…)
        crumple site <url> [--mine] [--prompt N]  grade a deployed app (Lovable, Bolt, v0, Replit, Emergent, any site): leaked keys, open data, fix prompts
        crumple fix [--sandbox] [--managed] [--dry-run]   harden this project's agent setup, then attack again
