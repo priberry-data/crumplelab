@@ -13,7 +13,7 @@ one's result before starting the next.
 |---|---|---|
 | "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.3.0 check --json` |
 | "Can my users raise their own role?" (a Supabase project) | Rolelock | `npx -y rolelock@0.1.2 <path to the project>`, run from outside the project folder |
-| "Can a stranger run up my AI bill?" (an app that calls a paid AI) | Meterlock | `npx -y github:priberry-data/meterlock#v0.1.0 check <path to the project> --json` |
+| "Can a stranger run up my AI bill?" (an app that calls a paid AI) | Meterlock | `npx -y github:priberry-data/meterlock#v0.1.1 check <path to the project> --json` |
 | "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.4 <their own app's address>` |
 | "Can my coding agent be hijacked?", "is my agent setup risky?" | Crumple | `npx -y crumplelab@0.5.2 scan --json` |
 | "What does my agent cost?", "why so many tokens?" | Tare | `npx -y tarelab@0.2.6 --json --days 30` |
