@@ -1,7 +1,7 @@
 {
   "name": "priberry",
   "displayName": "Priberry",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "One skill that picks the right Priberry tool for your question: Launch Blockers before you deploy, Rolelock for Supabase roles, Meterlock for AI calls a stranger could run up, Greenlit for your live app, Crumple for your coding agent, Tare for what it costs, and MarkOS for the rest of the company. Every check runs on your computer or against your own app.",
   "author": {
     "name": "Priberry",
