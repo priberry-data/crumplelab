@@ -221,7 +221,7 @@ Or one app at a time:
 - **Claude Code plugin:** `/plugin marketplace add priberry-data/crumplelab`, then `/plugin install crumple@priberry`
   (or in one step: `/plugin install crumple --marketplace priberry-data/crumplelab`). Adds the skill and the MCP server;
   ask "is my agent setup safe?" The same marketplace has all of Priberry's tools: `/plugin install priberry@priberry`
-  adds one skill that picks the right one for your question (Launch Blockers, Rolelock, Greenlit, Crumple or Tare).
+  adds one skill that picks the right one for your question (Launch Blockers, Rolelock, Meterlock, Greenlit, Crumple or Tare).
 - **Gemini CLI extension:** `gemini extensions install https://github.com/priberry-data/crumplelab`
 - **Skill (Claude Code or Codex):** copy `skills/crumple` into `~/.claude/skills/` or `~/.codex/skills/`.
 - **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.5.1", "mcp"]}`. Tools: `crumple_scan`
@@ -276,6 +276,7 @@ Next: first live runs across vendors, Copilot CLI and Cursor adapters, and a pub
 
 - [Launch Blockers](https://greenlit.priberry.com/blockers/): stop leaks before launch. `npx launch-blockers check`
 - [Rolelock](https://github.com/priberry-data/rolelock): can your users raise their own role? Finds two holes in Supabase apps: signed-in users who can raise their own role, and edge functions that use the secret key with an id from the request. `npx rolelock@0.1.2 ./my-app`
+- [Meterlock](https://github.com/priberry-data/meterlock): can a stranger run up your AI bill? Finds the paid AI calls anyone could reach without a sign-in, a limit or a spending cap. `npx github:priberry-data/meterlock#v0.1.0 check ./my-app`
 - [Greenlit](https://greenlit.priberry.com): grade an app built with an AI app builder. `npx greenlitlab yourapp.com`
 - [Tare](https://tare.priberry.com): what your AI agent wastes. `npx tarelab`
 - [MarkOS](https://markos.priberry.com): an AI exec team on your own computer. `git clone https://github.com/priberry-data/markos && cd markos && ./install.sh`

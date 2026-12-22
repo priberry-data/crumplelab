@@ -1,18 +1,19 @@
 ---
 name: priberry
-description: Picks and runs the right Priberry check for the user's question. Use when the user is about to launch, deploy or go live, asks whether their app could leak data or whether users can raise their own role, asks what a stranger can see on their live app, asks whether their coding agent could be hijacked, asks what their agent costs, or says "check my app" or "run Priberry".
+description: Picks and runs the right Priberry check for the user's question. Use when the user is about to launch, deploy or go live, asks whether their app could leak data or whether users can raise their own role, asks what a stranger can see on their live app, asks whether their coding agent could be hijacked, asks whether a stranger could run up their AI bill, asks what their agent costs, or says "check my app" or "run Priberry".
 ---
 
 # Priberry: the right check for the question
 
-Priberry makes six free, open-source tools. Pick the one that answers what the user asked. If they ask
-for "everything before launch", run the first three that apply, in the order below, and report each
+Priberry makes seven free, open-source tools. Pick the one that answers what the user asked. If they ask
+for "everything before launch", run the first four that apply, in the order below, and report each
 one's result before starting the next.
 
 | The user asks | Tool | Run (from the project folder unless noted) |
 |---|---|---|
 | "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.3.0 check --json` |
 | "Can my users raise their own role?" (a Supabase project) | Rolelock | `npx -y rolelock@0.1.2 <path to the project>`, run from outside the project folder |
+| "Can a stranger run up my AI bill?" (an app that calls a paid AI) | Meterlock | `npx -y github:priberry-data/meterlock#v0.1.0 check <path to the project> --json` |
 | "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.3 <their own app's address>` |
 | "Can my coding agent be hijacked?", "is my agent setup risky?" | Crumple | `npx -y crumplelab@0.5.1 scan --json` |
 | "What does my agent cost?", "why so many tokens?" | Tare | `npx -y tarelab@0.2.6 --json --days 30` |
