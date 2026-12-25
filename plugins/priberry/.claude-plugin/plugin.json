@@ -1,7 +1,7 @@
 {
   "name": "priberry",
   "displayName": "Priberry",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "One skill that picks the right Priberry tool for your question: Launch Blockers before you deploy, Rolelock for Supabase roles, Meterlock for AI calls a stranger could run up, Data Map for the personal data it holds, Package Guard before you install a package, Greenlit for your live app, Snapshot for database backups, Crumple for your coding agent, Tare for what it costs, and MarkOS for the rest of the company. Every check runs on your computer or against your own app.",
   "author": {
     "name": "Priberry",
