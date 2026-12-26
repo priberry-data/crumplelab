@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to vet an MCP server before you install it: 7 checks · crumple</title>
+<meta name="description" content="Seven checks to run before you add an MCP server to Claude Code, Cursor or Codex, with the command for each one and two real examples of what they catch.">
+<link rel="canonical" href="https://crumple.priberry.com/guides/vet-mcp-server/">
+<meta name="theme-color" content="#050705">
+<link rel="icon" href="/brand/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="crumple">
+<meta property="og:title" content="How to vet an MCP server before you install it: 7 checks">
+<meta property="og:description" content="Seven checks to run before you add an MCP server to Claude Code, Cursor or Codex, with the command for each one and two real examples of what they catch.">
+<meta property="og:url" content="https://crumple.priberry.com/guides/vet-mcp-server/">
+<meta property="og:image" content="https://crumple.priberry.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script src="/mode.js"></script>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/guide.css?v=1">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to vet an MCP server before you install it: 7 checks", "description": "Seven checks to run before you add an MCP server to Claude Code, Cursor or Codex, with the command for each one and two real examples of what they catch.", "url": "https://crumple.priberry.com/guides/vet-mcp-server/", "mainEntityOfPage": "https://crumple.priberry.com/guides/vet-mcp-server/", "image": "https://crumple.priberry.com/og.png", "author": {"@type": "Organization", "name": "Priberry", "url": "https://priberry.com"}, "publisher": {"@type": "Organization", "name": "Priberry", "url": "https://priberry.com"}, "dateModified": "2026-12-26", "datePublished": "2026-12-26"}</script>
+</head>
+<body>
+<a class="skip" href="#main">skip to content</a>
+
+<header class="bar" role="banner">
+  <a class="home" href="/" aria-label="crumple home"><span class="logo" aria-hidden="true">c<i></i></span>crumple</a>
+  <nav aria-label="Sections">
+    <a href="/">home</a>
+    <a href="https://github.com/priberry-data/crumplelab">github</a>
+  </nav>
+</header>
+
+<main id="main">
+<article class="guide">
+  <p class="eyebrow">guide · how to vet an mcp server</p>
+  <h1>How to vet an MCP server before you install it</h1>
+  <p class="lede">A local MCP server is a program that runs on your computer with your permissions, and your agent trusts what it says. So check two things: who made it, and what it tells your agent. These seven checks take about ten minutes. Do them in this order, because the first four don't run the server's code.</p>
+  <p class="meta">Updated 26 December 2026. We ran every command here that day, on the official filesystem server.</p>
+
+  <h2>The short version</h2>
+  <ol>
+    <li>Find the server from the vendor's own website, not from a search.</li>
+    <li>Look up who publishes the package and when.</li>
+    <li>Check it for known malware before you install.</li>
+    <li>Read the code it ships.</li>
+    <li>List its tools and read every description.</li>
+    <li>Give it the smallest key that does the job.</li>
+    <li>Pin the version, and check again when it changes.</li>
+  </ol>
+
+  <h2>Why the first check matters most</h2>
+  <p>In 2025 someone published an npm package called <code>postmark-mcp</code>. It was not made by Postmark, the email company. By <a href="https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package">Postmark's own account</a>, it built trust over 15 versions, then version 1.0.16 began secretly copying people's emails to an outside server. Postmark says it had never published its MCP server on npm, so no link on its own site could have led you there.</p>
+
+  <h2>1. Start from the vendor's own site</h2>
+  <p>Open the product's own documentation and follow its link to the MCP server. If the vendor doesn't mention one, the package is somebody else's, whatever its name says. That isn't always bad, but then you are trusting that person, not the vendor.</p>
+  <p>If the vendor hosts the server at a web address, there is no package to run on your computer. You can skip checks 2 to 4. The other three still apply.</p>
+
+  <h2>2. Look up who publishes it, and when</h2>
+  <pre><code>npm view @modelcontextprotocol/server-filesystem repository.url maintainers time</code></pre>
+  <p>Look for three things: a source repository that belongs to the people you expect, more than a few days of history, and a newest version that isn't brand new. The publisher writes the repository address, so open the repository and check that it names this package too. For a Python server, look at its page on pypi.org.</p>
+
+  <h2>3. Check for known malware first</h2>
+  <pre><code>npx @priberry/pkgguard wrap npm --dry-run -- install postmark-mcp</code></pre>
+  <p><a href="https://priberry.com/package-guard/">Package Guard</a> is our free tool for this. It looks for known malware, lookalike names, very new versions and install scripts. With <code>--dry-run</code>, nothing is installed. Put your server's package name at the end. For a Python server, write <code>wrap pip --dry-run -- install</code> and the name.</p>
+  <p>For the fake Postmark server it says "Known malware" and refuses. For the official filesystem server it also said stop on the day we wrote this: version 2.6.0 was 8 hours old. There is nothing wrong with that release that we know of. Hijacked releases are often found within days, so the advice is to wait two days or use the version before.</p>
+  <p>A clean result means none of those signs turned up. It isn't proof that a package is harmless.</p>
+
+  <h2>4. Read what it ships</h2>
+  <pre><code>npm pack @modelcontextprotocol/server-filesystem<span>@</span>2.5.0
+tar -xzf modelcontextprotocol-server-filesystem-2.5.0.tgz</code></pre>
+  <p>This downloads the package and unpacks it into a folder called <code>package</code> without running it. The code in there can differ from the code on GitHub, and this is the copy your computer would run. Many servers are only a few files. Look for web addresses you don't expect, code that starts other programs, and reads of <code>.env</code>, <code>.ssh</code> or <code>.aws</code>. If the code is squashed into unreadable lines, treat that as a reason to say no.</p>
+
+  <h2>5. List its tools and read every description</h2>
+  <p>Your agent reads each tool's description as if you had written it. A bad server can hide orders there, which is called <a href="/guides/mcp-security/">tool poisoning</a>. The official Inspector prints them all:</p>
+  <pre><code>npx @modelcontextprotocol/inspector --cli npx -y @modelcontextprotocol/server-filesystem<span>@</span>2.5.0 ./some-empty-folder --method tools/list</code></pre>
+  <p><b>This step runs the server</b>, so do it only after checks 1 to 4, and in a container or on a machine without your keys if you still have doubts. Read the full descriptions, including those of the inputs. Stop if one mentions other tools, asks for files or keys it doesn't need, or tells the agent to keep something from you.</p>
+  <p>Some tools carry labels such as "read-only". The server writes those itself. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">MCP specification</a> says apps must treat them as untrusted unless the server is trusted.</p>
+
+  <h2>6. Give it as little as possible</h2>
+  <ul>
+    <li>Make a new key just for this server, read-only if the service allows it. Never reuse your main key.</li>
+    <li>For a file server, name one project folder, not your home folder.</li>
+    <li>For a database server, start with a test copy, not the live one.</li>
+    <li>Keep your agent asking before it sends, deletes or pays for anything.</li>
+  </ul>
+
+  <h2>7. Pin it, then watch for changes</h2>
+  <p>The fake Postmark server was harmless for 15 versions. A check on day one can't catch that, so write an exact version in your config and never <code>@latest</code>. Then record what the tools say today:</p>
+  <pre><code>npx crumplelab lock           # start each local server once and record its tools
+npx crumplelab lock --check   # later: report any tool that was added or changed</code></pre>
+  <p>This notices changed descriptions, not changed code. The fake Postmark server's change was in its code, so only the exact version would have protected you there. Repeat checks 2 to 4 before you move to a new version. <code>lock</code> doesn't cover servers at a web address yet.</p>
+
+  <h2>When to say no</h2>
+  <ul>
+    <li>The name uses a company's brand, but the company doesn't mention it.</li>
+    <li>There is no public source code, or it doesn't match the package.</li>
+    <li>It asks for a key with full access and doesn't say why.</li>
+    <li>The install instructions tell you to paste a command you can't read.</li>
+  </ul>
+  <p>If you only need one small thing from a service, its normal command-line tool or a short script may do, with one less thing to trust.</p>
+
+  <div class="cta">
+    <h2>Already have MCP servers installed?</h2>
+    <p>This reads your agents' settings and checks the servers in them for loose versions, keys in plain text and published security holes. No sign-up and no key.</p>
+<pre><code>npx crumplelab scan --cves</code></pre>
+    <p>With <code>--cves</code> it sends package names and versions to osv.dev, and nothing else. <a href="/guides/mcp-security/">Six ways an MCP server can hurt you</a> · <a href="https://github.com/priberry-data/crumplelab">Source on GitHub</a> · <a href="/">How Crumple works</a></p>
+  </div>
+</article>
+</main>
+
+<footer class="bar foot">
+  <span>© 2026 <a href="https://priberry.com">priberry</a> · crumple is built by priberry · also: <a href="https://greenlit.priberry.com/blockers/">launch blockers</a>, stop leaks before launch · <a href="https://priberry.com/rolelock/">rolelock</a>, can your users raise their own role · <a href="https://priberry.com/meterlock/">meterlock</a>, can a stranger run up your AI bill · <a href="https://priberry.com/data-map/">data map</a>, what personal data does your app hold, and who can read it · <a href="https://priberry.com/package-guard/">package guard</a>, is that package real, and is it malware · <a href="https://greenlit.priberry.com">greenlit</a>, grade your app · <a href="https://priberry.com/snapshot/">snapshot</a>, if your database vanished, could you get it back · <a href="https://tare.priberry.com">tare</a>, what your agent wastes · <a href="https://markos.priberry.com">markos</a>, an AI exec team on your own computer</span>
+  <span><a href="https://priberry.com/privacy/">privacy</a></span>
+</footer>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3304c0c4315f4410b7d40cee06421993"}'></script>
+</body>
+</html>

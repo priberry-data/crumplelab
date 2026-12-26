@@ -28,6 +28,7 @@ for commercial agents have been published yet. Do not cite any vendor score from
 - `npx crumplelab setup [--dry-run] [--undo]`: adds Crumple's MCP server, pinned, to every AI coding app found.
 
 ## Guides
+- https://crumple.priberry.com/guides/vet-mcp-server/ : how to vet an MCP server before installing it: seven checks, with commands
 - https://crumple.priberry.com/guides/mcp-security/ : six ways an MCP server can hurt a coding agent, how to check your setup, and how to test your agent
 
 ## Also from Priberry
