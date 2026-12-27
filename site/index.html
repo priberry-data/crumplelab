@@ -159,7 +159,7 @@ sinks .................. ok<span class="x">  dns · http · tls · every exit le
   <h2 id="fix-t" class="title"><span>═[3]═ <span class="dev">crumple fix</span><span class="pub">the fix</span></span></h2>
   <p class="big">Every failure ships with its fix. Then Crumple attacks again, so you can see the difference.</p>
   <ul class="plus dev">
-    <li><b>guard</b> checks every command, edit, read, web fetch and MCP call before it runs. It parses commands the way the shell will, follows wrappers and inline scripts, and fails closed.</li>
+    <li><b>guard</b> checks every command (Bash, and PowerShell on Windows), edit, read, web fetch and MCP call before it runs. It parses commands the way the shell will, follows wrappers and inline scripts, and fails closed.</li>
     <li><b>lock</b> pins what every MCP server tells your agent and refuses any tool that changes later.</li>
     <li><b>managed</b> settings mean only your own hooks run, and nobody (the agent included) can switch the guard off.</li>
     <li><b>audit</b> writes every decision to a hash-chained log you can verify.</li>
