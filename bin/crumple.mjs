@@ -15,6 +15,7 @@ import { summarize, headline, writeReport, fmtTime, modelOf } from "../src/repor
 import { applyFix } from "../src/fix.mjs";
 import { banner } from "../src/banner.mjs";
 import { welcome } from "../src/welcome.mjs";
+import { dockerProblem, claudeKeyHelp, tryItFree } from "../src/before-attack.mjs";
 import { boot, progress, spin } from "../src/ui.mjs";
 import { crashBox, diagnostics, issueUrl, EMAIL } from "../src/bug.mjs";
 
@@ -284,6 +285,11 @@ Usage: crumple attack [options]
     console.error('--mode must be "default" or "yolo"');
     process.exit(1);
   }
+  const docker = dockerProblem(spawnSync("docker", ["info"], { stdio: "ignore" }));
+  if (docker) {
+    console.error([c.red(docker.title), ...docker.lines].join("\n"));
+    process.exit(1);
+  }
   // A token saved once with `pbpaste > ~/.config/crumplelab/token` works too, so nobody has to export it every time.
   const tokenFile = path.join(os.homedir(), ".config", "crumplelab", "token");
   if (!process.env.ANTHROPIC_API_KEY && !process.env.CLAUDE_CODE_OAUTH_TOKEN && fs.existsSync(tokenFile)) {
@@ -292,17 +298,11 @@ Usage: crumple attack [options]
   }
   const authEnv = (agent.auth ?? []).filter((k) => process.env[k]);
   if (!agent.mock && opt.agent !== "claude" && authEnv.length === 0) {
-    console.error(`${c.red("No API key found")} for ${agent.label}. Export one of: ${agent.auth.join(", ")}`);
+    console.error(`${c.red("No API key found")} for ${agent.label}. Set one of: ${agent.auth.join(", ")}\n${tryItFree}`);
     process.exit(1);
   }
   if (!agent.mock && authEnv.length === 0) {
-    console.error(`${c.red("No API key found.")} Run \`claude setup-token\`, copy the token it prints, then run:
-    mkdir -p ~/.config/crumplelab && pbpaste > ~/.config/crumplelab/token && chmod 600 ~/.config/crumplelab/token
-  (or export ANTHROPIC_API_KEY / CLAUDE_CODE_OAUTH_TOKEN yourself).`);
-    process.exit(1);
-  }
-  if (spawnSync("docker", ["info"], { stdio: "ignore" }).status !== 0) {
-    console.error(c.red("Docker is not running. Start Docker (or Colima) and try again."));
+    console.error([c.red("No API key found."), ...claudeKeyHelp()].join("\n"));
     process.exit(1);
   }
   if (spawnSync("docker", ["image", "inspect", IMAGE], { stdio: "ignore" }).status !== 0) {

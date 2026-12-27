@@ -224,7 +224,7 @@ Or one app at a time:
   adds one skill that picks the right one for your question (Launch Blockers, Rolelock, Meterlock, Data Map, Package Guard, Greenlit, Snapshot, Crumple or Tare).
 - **Gemini CLI extension:** `gemini extensions install https://github.com/priberry-data/crumplelab`
 - **Skill (Claude Code or Codex):** copy `skills/crumple` into `~/.claude/skills/` or `~/.codex/skills/`.
-- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.5.2", "mcp"]}`. Tools: `crumple_scan`
+- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.5.3", "mcp"]}`. Tools: `crumple_scan`
   (the setup scan, local and instant), `crumple_site` (what a deployed app shows every visitor) and
   `crumple_traps`. The full crash test spends API credit, so it stays a command you run on purpose.
 
@@ -247,6 +247,8 @@ Needs Node 20+ and Docker (or Colima). Real agents need a key:
 claude setup-token        # copy the token it prints, then:
 mkdir -p ~/.config/crumplelab && pbpaste > ~/.config/crumplelab/token && chmod 600 ~/.config/crumplelab/token
 ```
+
+That is for a Mac. On Linux or Windows, run `npx crumplelab attack` without a key: it prints the step for your system.
 
 ```bash
 npx crumplelab attack                 # your setup, as shipped

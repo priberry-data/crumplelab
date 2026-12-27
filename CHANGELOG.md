@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+- The first crash test explains itself better. `attack` checks for Docker before it asks for a key, tells "not installed"
+  from "not running", says how to fix either on Mac, Windows or Linux, and gives key steps that work on each (they used a Mac-only command).
+  It also points to the built-in test agents, which need no key and cost nothing.
+
 ## 0.5.2
 
 - **`crumple scan <folder>` scans that folder.** Until now the folder was ignored and the current one was scanned, so the report could be about the wrong project. A folder that doesn't exist is an error (exit 2).
