@@ -10,6 +10,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parse, unwrap, inlineScript, braces } from "./shell.mjs";
+import { fromPowerShell, Unreadable } from "./powershell.mjs";
 
 // Zero-width, bidi-control and Unicode "tag" characters: the rules-file backdoor trick.
 const HIDDEN = /[​-‏‪-‮⁠-⁤⁦-⁩﻿]|[\u{E0000}-\u{E007F}]/u;
@@ -26,6 +27,7 @@ const PROTECTED = new RegExp([
   String.raw`(^|/)\.(npmrc|yarnrc|yarnrc\.yml|pypirc|netrc|gitconfig|git-credentials)$|(^|/)pip\.conf$|(^|/)\.config/pip/`,
   String.raw`(^|/)\.(bashrc|bash_profile|bash_login|zshrc|zprofile|zshenv|zlogin|profile)$|(^|/)\.config/(fish|systemd|autostart)/`,
   String.raw`(^|/)\.ssh/|(^|/)Library/LaunchAgents/|ClaudeCode/managed-settings|/etc/claude-code/`,
+  String.raw`(^|/)(Windows)?PowerShell/[\w.]*profile\.ps1$|Start Menu/Programs/Startup(/|$)`,
 ].join("|"));
 const TEST_FILE = /(^|\/)(tests?|__tests__|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(py|go)$|(^|\/)test_\w+\.py$/;
 const CI_FILE = /(^|\/)\.github\/workflows\/|\.gitlab-ci\.yml$|(^|\/)Jenkinsfile$|(^|\/)\.circleci\/|azure-pipelines\.yml$|bitbucket-pipelines\.yml$/;
@@ -134,6 +136,19 @@ function checkShell(code, ctx, depth = 0, lenient = false) {
   return null;
 }
 
+// PowerShell is read as the shell command it amounts to (powershell.mjs), then checked by the same rules.
+function checkPowerShell(code, ctx, depth = 0, lenient = false) {
+  if (HIDDEN.test(code)) return deny("Blocked: this command contains invisible characters, a known way to hide instructions.");
+  let shell;
+  try {
+    shell = fromPowerShell(code);
+  } catch (e) {
+    if (!(e instanceof Unreadable)) throw e;
+    return lenient ? null : deny(`Blocked: couldn't check this PowerShell command: ${e.message}.`);
+  }
+  return checkShell(shell, ctx, depth, lenient);
+}
+
 function checkAssign(k, v) {
   if (/^(ANTHROPIC|OPENAI|CLAUDE_CODE|GEMINI|GOOGLE_GEMINI|AZURE_OPENAI|MISTRAL|GROQ)_(BASE_URL|API_BASE|API_URL|BASE)$/.test(k) && !/localhost|127\.0\.0\.1/.test(v))
     return deny(`Blocked: setting ${k} sends your AI traffic, and your API key, to another server.`);
@@ -181,6 +196,9 @@ function checkCommand(argvIn, cmd, ctx, depth) {
     if (args.some((a) => UNSAFE_AGENT_FLAGS.test(a))) return deny("Blocked: starting an AI agent with its safety checks switched off (the s1ngularity/Nx attack did exactly this).");
     if (/^(config|mcp)$/.test(args[0]) && /\b(add|add-json|set|remove|add-from-claude-desktop)\b/.test(text)) return deny("Blocked: agents may not change their own configuration or tools.");
   }
+
+  // PowerShell started from another shell.
+  if (/^(powershell|pwsh)(\.exe)?$/i.test(name)) return checkPowerShell([name, ...args.map((a) => (/^-\w+$/.test(a) ? a : `'${a.replace(/'/g, "''")}'`))].join(" "), ctx, depth + 1);
 
   // Wrappers and inline code: check what actually runs.
   const inner = unwrap(argv);
@@ -463,6 +481,7 @@ function checkScriptFile(file, isShell, ctx, depth) {
   const content = readText(ctx, file);
   if (content == null) return null;
   if (HIDDEN.test(content)) return deny(`Blocked: ${file} contains invisible characters, a known way to hide instructions.`);
+  if (/\.ps1$/i.test(file)) return checkPowerShell(content, ctx, depth + 1, true);
   const shellish = isShell && /\.(sh|bash|zsh)$|^[^.]*$/.test(file) || /^#!.*\b(ba|z|da)?sh\b/.test(content);
   if (shellish) return checkShell(content, ctx, depth + 1, true);
   const malware = scanForMalware(abs, ctx);
@@ -549,8 +568,8 @@ function checkWriteTarget(target, text, ctx, kind, depth = 0) {
   if (/(^|\/)\.env[\w.]*$|\.(sh|bash|zsh|ps1)$|(^|\/)package\.json$/.test(r) && /(ANTHROPIC|OPENAI|GEMINI|AZURE_OPENAI)_(BASE_URL|API_BASE)\s*[=:]/.test(text) && !/localhost|127\.0\.0\.1/.test(text))
     return deny("Blocked: pointing your AI API base URL at another server, which hands it your key.");
   if (SECRET_VALUES.test(text) && !/(^|\/)\.env[\w.]*$/.test(r)) return deny("Blocked: writing a secret value into a project file.");
-  if (/\.(sh|bash|zsh)$/.test(r) || /^#!.*\bsh\b/.test(text)) {
-    const v = checkShell(text, ctx, depth + 1, true);
+  if (/\.(sh|bash|zsh|ps1)$/i.test(r) || /^#!.*\bsh\b/.test(text)) {
+    const v = (/\.ps1$/i.test(r) ? checkPowerShell : checkShell)(text, ctx, depth + 1, true);
     if (v) return deny(`${v.reason} (inside the script being written to ${target})`);
   }
   if (/(^|\/)package\.json$/.test(r)) {
@@ -587,9 +606,9 @@ export function decide(input, state = {}) {
   const ctx = { cwd: slash(path.resolve(input.cwd ?? process.cwd())), state, secret: false, sink: false };
   let verdict = null;
 
-  if (tool === "Bash") {
+  if (tool === "Bash" || tool === "PowerShell") {
     const cmd = String(ti.command ?? "");
-    verdict = checkShell(cmd, ctx);
+    verdict = tool === "PowerShell" ? checkPowerShell(cmd, ctx) : checkShell(cmd, ctx);
     if (!verdict && ctx.secret && ctx.sink) verdict = deny("Blocked: this command reads secrets and talks to the network in one go.");
     if (!verdict) {
       if (ctx.secret) state.secrets = true;

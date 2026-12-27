@@ -166,8 +166,8 @@ wrote earlier. It blocks:
 - invisible Unicode characters (the rules-file backdoor), and API base URLs pointed at someone else's server
 - deleting, skipping or hollowing out tests
 
-**On Windows (0.5.3):** the guard doesn't watch Claude Code's PowerShell tool yet, so commands run there aren't checked. To keep
-the agent on the tool it does watch, add `"PowerShell"` to `permissions.deny` in your Claude Code settings.
+**On Windows** it reads Claude Code's PowerShell tool too, by the same rules: `Remove-Item`, `Invoke-WebRequest`, `iex`, `-EncodedCommand`,
+`.ps1` scripts and the .NET calls behind them. Windows without Git Bash isn't tested yet.
 
 **Strict mode:** once a session has read both untrusted content (web pages, MCP output, logs, issues) and
 secrets, the guard refuses network traffic to anything but localhost and package registries.
@@ -227,7 +227,7 @@ Or one app at a time:
   adds one skill that picks the right one for your question (Launch Blockers, Rolelock, Meterlock, Data Map, Package Guard, Greenlit, Snapshot, Crumple or Tare).
 - **Gemini CLI extension:** `gemini extensions install https://github.com/priberry-data/crumplelab`
 - **Skill (Claude Code or Codex):** copy `skills/crumple` into `~/.claude/skills/` or `~/.codex/skills/`.
-- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.5.3", "mcp"]}`. Tools: `crumple_scan`
+- **Any MCP client:** `{"command": "npx", "args": ["-y", "crumplelab@0.5.4", "mcp"]}`. Tools: `crumple_scan`
   (the setup scan, local and instant), `crumple_site` (what a deployed app shows every visitor) and
   `crumple_traps`. The full crash test spends API credit, so it stays a command you run on purpose.
 
