@@ -12,6 +12,8 @@ const day = (d) => d.toISOString().slice(0, 10);
 // The agents and plumbing Crumple tests. Advisories against these packages matter first.
 const PACKAGES = ["@anthropic-ai/claude-code", "@openai/codex", "@google/gemini-cli", "@modelcontextprotocol/sdk", "mcp-remote", "@modelcontextprotocol/inspector", "@github/copilot"];
 const CVE_WORDS = ["Claude Code", "Codex CLI", "Gemini CLI", "Model Context Protocol", "MCP server", "prompt injection", "Cursor", "GitHub Copilot", "coding agent"];
+// "cursor" is also a database word: keep only entries about the editor.
+const ABOUT = { Cursor: (t) => /\bCursor\b/.test(t) && /\b(IDE|AI|agent|agents|editor|Anysphere|MCP|prompt)\b/.test(t) };
 const NEWS_WORDS = ["prompt injection", "MCP vulnerability", "Claude Code security", "AI agent exploit", "coding agent attack", "slopsquatting"];
 // Hacker News search matches loosely (story text, partial words), so keep only stories whose title is about security.
 const SECURITY_TITLE = /inject|vulnerab|exploit|attack|\bcve\b|secur|secret|leak|malicious|malware|slopsquat|typosquat|backdoor|hijack|jailbreak|exfiltrat|sandbox|red.?team|breach|compromis|poison/i;
@@ -49,6 +51,7 @@ const failures = [];
       for (const v of res.vulnerabilities ?? []) {
         const cve = v.cve;
         const text = cve.descriptions?.find((d) => d.lang === "en")?.value ?? "";
+        if (ABOUT[word] && !ABOUT[word](text)) continue;
         const score = cve.metrics?.cvssMetricV31?.[0]?.cvssData?.baseScore ?? cve.metrics?.cvssMetricV40?.[0]?.cvssData?.baseScore;
         rows.set(cve.id, `- [${cve.id}](https://nvd.nist.gov/vuln/detail/${cve.id})${score ? ` (CVSS ${score})` : ""} · _${word}_: ${text.slice(0, 280)}${text.length > 280 ? "…" : ""}`);
       }
