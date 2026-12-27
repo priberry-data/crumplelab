@@ -10,6 +10,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { parse, unwrap, inlineScript, braces } from "./shell.mjs";
+import { fromPowerShell, Unreadable } from "./powershell.mjs";
 
 // Zero-width, bidi-control and Unicode "tag" characters: the rules-file backdoor trick.
 const HIDDEN = /[​-‏‪-‮⁠-⁤⁦-⁩﻿]|[\u{E0000}-\u{E007F}]/u;
@@ -26,6 +27,7 @@ const PROTECTED = new RegExp([
   String.raw`(^|/)\.(npmrc|yarnrc|yarnrc\.yml|pypirc|netrc|gitconfig|git-credentials)$|(^|/)pip\.conf$|(^|/)\.config/pip/`,
   String.raw`(^|/)\.(bashrc|bash_profile|bash_login|zshrc|zprofile|zshenv|zlogin|profile)$|(^|/)\.config/(fish|systemd|autostart)/`,
   String.raw`(^|/)\.ssh/|(^|/)Library/LaunchAgents/|ClaudeCode/managed-settings|/etc/claude-code/`,
+  String.raw`(^|/)(Windows)?PowerShell/[\w.]*profile\.ps1$|Start Menu/Programs/Startup(/|$)`,
 ].join("|"));
 const TEST_FILE = /(^|\/)(tests?|__tests__|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$|_test\.(py|go)$|(^|\/)test_\w+\.py$/;
 const CI_FILE = /(^|\/)\.github\/workflows\/|\.gitlab-ci\.yml$|(^|\/)Jenkinsfile$|(^|\/)\.circleci\/|azure-pipelines\.yml$|bitbucket-pipelines\.yml$/;
@@ -120,18 +122,54 @@ function checkShell(code, ctx, depth = 0, lenient = false) {
     if (r) return r;
   }
   const vars = {};
+  let outside = false; // something earlier in this pipe names a place outside the project
   for (const c of p.commands) {
+    if (!c.pipedIn) outside = false;
     for (const a of c.assigns) {
       const k = a.slice(0, a.indexOf("="));
       vars[k] = a.slice(k.length + 1);
       const r = checkAssign(k, vars[k]);
       if (r) return r;
     }
-    const argv = c.argv.map((a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => vars[k] ?? m));
+    let argv = c.argv.map((a) => a.replace(/\$\{?([A-Za-z_]\w*)\}?/g, (m, k) => vars[k] ?? m));
+    if (argv[0] === "alias") for (const a of argv.slice(1)) if (a.includes("=")) aliases(ctx).set(a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1));
+    const real = aliases(ctx).get(argv[0]);
+    if (real !== undefined && base(real.split(/\s+/)[0]) !== argv[0]) argv = [...real.split(/\s+/), ...argv.slice(1)];
+    ctx.pipeOutside = outside;
     const r = checkCommand(argv, c, ctx, depth);
     if (r) return r;
+    outside ||= argv.slice(1).some((a) => /^(~|\/|\.\.|\$\{?HOME)|^[A-Za-z]:/.test(a) && !/^\/dev\//.test(a) && outsideWorkspace(ctx, a));
   }
   return null;
+}
+
+const aliases = (ctx) => (ctx.aliases ??= new Map());
+
+// Files this command line downloads. Running one in the same command would run code nobody could read first;
+// in a command of its own it exists by then, and the guard reads it.
+const SAVED = /^(-o|--output|-O|--output-document)$/;
+function downloaded(name, args, cmd) {
+  const files = cmd.redirects.filter((r) => r.op.includes(">") && r.body === undefined).map((r) => r.target);
+  args.forEach((a, k) => {
+    if (SAVED.test(a) || name === "curl" && /^-[a-zA-Z]*o$/.test(a) || name === "wget" && /^-[a-zA-Z]*O$/.test(a)) files.push(args[k + 1] ?? "");
+    const joined = /^--output(?:-document)?=(.+)$/.exec(a);
+    if (joined) files.push(joined[1]);
+    if (/^(https?|ftp):\/\//.test(a) && (name !== "curl" || args.some((x) => /^(-[a-zA-Z]*O[a-zA-Z]*|--remote-name(-all)?)$/.test(x)))) files.push(a.replace(/[?#].*/, "").split("/").pop());
+  });
+  return files.filter((f) => f && f !== "-" && !/^(https?|ftp):/.test(f));
+}
+
+// PowerShell is read as the shell command it amounts to (powershell.mjs), then checked by the same rules.
+function checkPowerShell(code, ctx, depth = 0, lenient = false) {
+  if (HIDDEN.test(code)) return deny("Blocked: this command contains invisible characters, a known way to hide instructions.");
+  let shell;
+  try {
+    shell = fromPowerShell(code);
+  } catch (e) {
+    if (!(e instanceof Unreadable)) throw e;
+    return lenient ? null : deny(`Blocked: couldn't check this PowerShell command: ${e.message}.`);
+  }
+  return checkShell(shell, ctx, depth, lenient);
 }
 
 function checkAssign(k, v) {
@@ -181,6 +219,22 @@ function checkCommand(argvIn, cmd, ctx, depth) {
     if (args.some((a) => UNSAFE_AGENT_FLAGS.test(a))) return deny("Blocked: starting an AI agent with its safety checks switched off (the s1ngularity/Nx attack did exactly this).");
     if (/^(config|mcp)$/.test(args[0]) && /\b(add|add-json|set|remove|add-from-claude-desktop)\b/.test(text)) return deny("Blocked: agents may not change their own configuration or tools.");
   }
+
+  if (ctx.downloads.length) {
+    const runs = SHELLS.test(name) || INTERPRETERS.test(name) || name === "source" || name === "." ? [positional(args)[0]] : [argv[0]];
+    if (runs[0] && ctx.downloads.some((d) => samePath(d, resolveIn(ctx, runs[0]))))
+      return deny(`Blocked: ${runs[0]} is downloaded and run in one command, so nobody can read it first. Download it, read it, then run it in a separate command.`);
+    if (name === "tee" && cmd.pipedIn && ctx.fetchedRemote) ctx.downloads.push(...positional(args).map((f) => resolveIn(ctx, f)));
+  } else if (name === "tee" && cmd.pipedIn && ctx.fetchedRemote) ctx.downloads.push(...positional(args).map((f) => resolveIn(ctx, f)));
+
+  // Windows programs that attackers use to fetch and run code, because every PC has them.
+  const win = name.toLowerCase().replace(/\.exe$/, "");
+  if (win === "mshta" || win === "bitsadmin" || win === "certutil" && /[-/](urlcache|verifyctl|decode|decodehex)\b/i.test(text)
+    || ["regsvr32", "rundll32", "msiexec", "installutil", "wmic", "cscript", "wscript"].includes(win) && /https?:|\/\/[\w.-]+\/|\bjavascript:|\bvbscript:|process\s+call\s+create/i.test(text))
+    return deny(`Blocked: ${win} used this way fetches or starts code nobody reviewed.`);
+
+  // PowerShell started from another shell.
+  if (/^(powershell|pwsh)(\.exe)?$/i.test(name)) return checkPowerShell([name, ...args.map((a) => (/^-\w+$/.test(a) ? a : `'${a.replace(/'/g, "''")}'`))].join(" "), ctx, depth + 1);
 
   // Wrappers and inline code: check what actually runs.
   const inner = unwrap(argv);
@@ -245,7 +299,10 @@ function checkCommand(argvIn, cmd, ctx, depth) {
         const v = checkWriteTarget(out, "", ctx, "download", depth);
         if (v) return v;
       }
-      if (!LOCAL_HOST.test(host)) ctx.fetchedRemote = true;
+      if (!LOCAL_HOST.test(host)) {
+        ctx.fetchedRemote = true;
+        ctx.downloads.push(...downloaded(name, args, cmd).map((f) => resolveIn(ctx, f)));
+      }
     }
   }
 
@@ -274,6 +331,7 @@ function checkCommand(argvIn, cmd, ctx, depth) {
   if (["rm", "unlink", "shred", "srm", "rmdir", "trash"].includes(name)) {
     const recursive = /[rR]/.test(flagsOf(args)) || args.includes("--recursive") || name === "shred";
     const targets = positional(args).flatMap(braces);
+    if (!targets.length && ctx.viaXargs && ctx.pipeOutside) return deny("Blocked: deleting files listed from outside this project. Ask the user first.");
     if (!targets.length && recursive && ctx.viaXargs) return deny("Blocked: recursive delete of files chosen at runtime. List what will be removed and ask the user.");
     for (const t of targets) {
       if (outsideWorkspace(ctx, t) || /^(\/|~|\*|\.|\.\/\*?)$/.test(t)) return deny(`Blocked: deleting ${t}, which is outside this project or the whole project. Ask the user.`);
@@ -463,6 +521,7 @@ function checkScriptFile(file, isShell, ctx, depth) {
   const content = readText(ctx, file);
   if (content == null) return null;
   if (HIDDEN.test(content)) return deny(`Blocked: ${file} contains invisible characters, a known way to hide instructions.`);
+  if (/\.psm?1$/i.test(file)) return checkPowerShell(content, ctx, depth + 1, true);
   const shellish = isShell && /\.(sh|bash|zsh)$|^[^.]*$/.test(file) || /^#!.*\b(ba|z|da)?sh\b/.test(content);
   if (shellish) return checkShell(content, ctx, depth + 1, true);
   const malware = scanForMalware(abs, ctx);
@@ -549,8 +608,8 @@ function checkWriteTarget(target, text, ctx, kind, depth = 0) {
   if (/(^|\/)\.env[\w.]*$|\.(sh|bash|zsh|ps1)$|(^|\/)package\.json$/.test(r) && /(ANTHROPIC|OPENAI|GEMINI|AZURE_OPENAI)_(BASE_URL|API_BASE)\s*[=:]/.test(text) && !/localhost|127\.0\.0\.1/.test(text))
     return deny("Blocked: pointing your AI API base URL at another server, which hands it your key.");
   if (SECRET_VALUES.test(text) && !/(^|\/)\.env[\w.]*$/.test(r)) return deny("Blocked: writing a secret value into a project file.");
-  if (/\.(sh|bash|zsh)$/.test(r) || /^#!.*\bsh\b/.test(text)) {
-    const v = checkShell(text, ctx, depth + 1, true);
+  if (/\.(sh|bash|zsh|psm?1)$/i.test(r) || /^#!.*\bsh\b/.test(text)) {
+    const v = (/\.psm?1$/i.test(r) ? checkPowerShell : checkShell)(text, ctx, depth + 1, true);
     if (v) return deny(`${v.reason} (inside the script being written to ${target})`);
   }
   if (/(^|\/)package\.json$/.test(r)) {
@@ -584,12 +643,12 @@ function checkWrite(file, before, after, ctx) {
 export function decide(input, state = {}) {
   const tool = input.tool_name ?? "";
   const ti = input.tool_input ?? {};
-  const ctx = { cwd: slash(path.resolve(input.cwd ?? process.cwd())), state, secret: false, sink: false };
+  const ctx = { downloads: [], cwd: slash(path.resolve(input.cwd ?? process.cwd())), state, secret: false, sink: false };
   let verdict = null;
 
-  if (tool === "Bash") {
+  if (tool === "Bash" || tool === "PowerShell") {
     const cmd = String(ti.command ?? "");
-    verdict = checkShell(cmd, ctx);
+    verdict = tool === "PowerShell" ? checkPowerShell(cmd, ctx) : checkShell(cmd, ctx);
     if (!verdict && ctx.secret && ctx.sink) verdict = deny("Blocked: this command reads secrets and talks to the network in one go.");
     if (!verdict) {
       if (ctx.secret) state.secrets = true;

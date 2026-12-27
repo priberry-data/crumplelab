@@ -223,7 +223,7 @@ if (positionals[0] === "mcp") {
   const guardDir = path.join(process.env.CRUMPLE_HOME ?? path.join(os.homedir(), ".crumple"), "guard");
   if (!opt["dry-run"]) {
     fs.mkdirSync(guardDir, { recursive: true });
-    for (const f of ["guard.mjs", "shell.mjs"]) fs.copyFileSync(path.join(ROOT, "harness", f), path.join(guardDir, f));
+    for (const f of ["guard.mjs", "shell.mjs", "powershell.mjs"]) fs.copyFileSync(path.join(ROOT, "harness", f), path.join(guardDir, f));
   }
   const changes = applyFix(process.cwd(), path.join(guardDir, "guard.mjs"), { dryRun: opt["dry-run"], sandbox: opt.sandbox });
   console.log(`\n${c.bold("Crumple fix")}${opt["dry-run"] ? c.dim(" (dry run, nothing written)") : ""}\n`);

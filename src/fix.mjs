@@ -34,7 +34,7 @@ const SANDBOX = {
 };
 
 // Reads and fetches are watched too: they switch on strict mode once untrusted content and secrets meet.
-const MATCHER = "Bash|Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob|WebFetch|WebSearch|mcp__.*";
+const MATCHER = "Bash|PowerShell|Write|Edit|MultiEdit|NotebookEdit|Read|Grep|Glob|WebFetch|WebSearch|mcp__.*";
 
 // Settings no user, project or cloned repo can override. Hooks then come only from here,
 // so a hostile repo can't add its own, and the guard can't be removed by the agent.

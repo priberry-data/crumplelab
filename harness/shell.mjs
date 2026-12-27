@@ -268,6 +268,7 @@ export function unwrap(argv) {
     while (k < rest.length && (rest[k].startsWith("-") || /^[\d.]+[smhd]?$/.test(rest[k]))) k += /^-[nscpk]$|^--(signal|kill-after|interval)$/.test(rest[k]) ? 2 : 1;
     return rest.slice(k);
   }
+  if (/^wsl(\.exe)?$/i.test(name)) return skip(0, /^(-d|-u|--distribution|--user|--cd)$/);
   if (name === "xargs") return skip(0, /^-[IdLnPsEa]$/);
   if (["npx", "bunx", "pnpx"].includes(name)) return skip(0, /^(-p|--package)$/);
   if (["pnpm", "yarn"].includes(name) && ["dlx", "exec"].includes(rest[0])) return rest.slice(1);

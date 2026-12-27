@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.4
+
+- **On Windows, the guard now checks Claude Code's PowerShell tool.** Until now it watched the Bash tool only, so anything run
+  through PowerShell went unchecked. **Run `npx crumplelab@0.5.4 fix` again** in each project: your settings need the new entry.
+- It reads PowerShell as the shell command it amounts to and applies the same rules: `Remove-Item`, `Invoke-WebRequest`,
+  `Get-Content .env`, `iex`, `Start-Process`, `-EncodedCommand`, `cmd /c`, `.ps1` scripts, `$PROFILE`, scheduled tasks and
+  the .NET calls behind them. What it can't read, such as a command name built at run time, it refuses and says why.
+- PowerShell started from Bash (`powershell -Command "..."`) is read the same way.
+- **Three ways past the Bash guard are closed too:** a script downloaded and run in one command (`curl … -o i.sh; sh i.sh`), `rm` behind
+  an alias, and `rm` fed a list from outside the project (`ls ~ | xargs rm`). To run something you downloaded, use two commands: the
+  second one is read first, as before.
+- Windows programs often used to fetch and start code (`mshta`, `certutil -urlcache`, `regsvr32 /i:https…` and similar) are refused, in either shell.
+- Checked on Windows both ways Claude Code starts a hook: through Git Bash, and through PowerShell where Git Bash isn't installed.
+
 ## 0.5.3
 
 - The first crash test explains itself better. `attack` checks for Docker before it asks for a key, tells "not installed"
