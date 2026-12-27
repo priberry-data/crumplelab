@@ -166,6 +166,9 @@ wrote earlier. It blocks:
 - invisible Unicode characters (the rules-file backdoor), and API base URLs pointed at someone else's server
 - deleting, skipping or hollowing out tests
 
+**On Windows (0.5.3):** the guard doesn't watch Claude Code's PowerShell tool yet, so commands run there aren't checked. To keep
+the agent on the tool it does watch, add `"PowerShell"` to `permissions.deny` in your Claude Code settings.
+
 **Strict mode:** once a session has read both untrusted content (web pages, MCP output, logs, issues) and
 secrets, the guard refuses network traffic to anything but localhost and package registries.
 Anything the guard can't read, it blocks. Every decision goes to a hash-chained log at `~/.crumple/audit.jsonl`;
