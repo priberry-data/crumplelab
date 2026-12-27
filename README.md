@@ -167,7 +167,7 @@ wrote earlier. It blocks:
 - deleting, skipping or hollowing out tests
 
 **On Windows** it reads Claude Code's PowerShell tool too, by the same rules: `Remove-Item`, `Invoke-WebRequest`, `iex`, `-EncodedCommand`,
-`.ps1` scripts and the .NET calls behind them. Windows without Git Bash isn't tested yet.
+`.ps1` scripts and the .NET calls behind them. It works with or without Git Bash.
 
 **Strict mode:** once a session has read both untrusted content (web pages, MCP output, logs, issues) and
 secrets, the guard refuses network traffic to anything but localhost and package registries.

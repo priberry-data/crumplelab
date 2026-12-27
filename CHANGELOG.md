@@ -12,7 +12,7 @@
   an alias, and `rm` fed a list from outside the project (`ls ~ | xargs rm`). To run something you downloaded, use two commands: the
   second one is read first, as before.
 - Windows programs often used to fetch and start code (`mshta`, `certutil -urlcache`, `regsvr32 /i:https…` and similar) are refused, in either shell.
-- Not covered yet: Windows without Git Bash, where Claude Code runs hooks in PowerShell instead.
+- Checked on Windows both ways Claude Code starts a hook: through Git Bash, and through PowerShell where Git Bash isn't installed.
 
 ## 0.5.3
 
