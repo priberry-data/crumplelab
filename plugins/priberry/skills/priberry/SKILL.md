@@ -12,7 +12,7 @@ one's result before starting the next.
 | The user asks | Tool | Run (from the project folder unless noted) |
 |---|---|---|
 | "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.7.2 check --json` |
-| "Can my users raise their own role?" (a Supabase project) | Rolelock | `npx -y rolelock@0.1.3 <path to the project>`, run from outside the project folder |
+| "Can my users raise their own role?" (a Supabase project) | Rolelock | `npx -y rolelock@0.1.4 <path to the project>`, run from outside the project folder |
 | "Can a stranger run up my AI bill?" (an app that calls a paid AI) | Meterlock | `npx -y github:priberry-data/meterlock#v0.1.2 check <path to the project> --json` |
 | "What personal data does my app hold?", "who can read it?" (Supabase or Firebase) | Data Map | `npx -y @priberry/datamap@0.2.1 <path to the project> --json` |
 | "Is this package real?", "is it malware?", before any install | Package Guard | `npx -y @priberry/pkgguard@0.3.0 check <path to the project> --json` |
