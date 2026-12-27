@@ -16,7 +16,7 @@ one's result before starting the next.
 | "Can a stranger run up my AI bill?" (an app that calls a paid AI) | Meterlock | `npx -y github:priberry-data/meterlock#v0.1.2 check <path to the project> --json` |
 | "What personal data does my app hold?", "who can read it?" (Supabase or Firebase) | Data Map | `npx -y @priberry/datamap@0.2.1 <path to the project> --json` |
 | "Is this package real?", "is it malware?", before any install | Package Guard | `npx -y @priberry/pkgguard@0.3.0 check <path to the project> --json` |
-| "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.7 <their own app's address>` |
+| "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.8 <their own app's address>` |
 | "If my database vanished, could I get it back?" (Supabase or Postgres) | Snapshot | `npx -y @priberry/snapshot@0.2.1 doctor`. Making a backup, or getting data back with `export`, needs the user's own database address or key file: never ask for either in chat; point them to its README. Exported files are not encrypted: don't open or commit them |
 | "Can my coding agent be hijacked?", "is my agent setup risky?" | Crumple | `npx -y crumplelab@0.5.4 scan --json` |
 | "What does my agent cost?", "why so many tokens?" | Tare | `npx -y tarelab@0.2.7 --json --days 30` |
