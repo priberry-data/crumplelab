@@ -23,6 +23,7 @@ const CANON = new Map(Object.entries(ALIASES).flatMap(([k, v]) => [[k, k], ...v.
 const VARS = { userprofile: "HOME", homepath: "HOME", temp: "TMPDIR", tmp: "TMPDIR", path: "PATH" };
 const KEYWORDS = new Set(["if", "elseif", "else", "while", "until", "do", "for", "foreach", "switch", "try", "catch", "finally", "return", "throw", "function", "filter", "param", "begin", "process", "end", "exit", "break", "continue", "trap", "using"]);
 const DOTNET_NET = /\bNet\.(WebClient|WebRequest|HttpWebRequest|Http\b|Sockets|Mail|Dns)|\.(Download|Upload)(String|File|Data|Values)(Async|TaskAsync)?\s*\(|\bMsxml2\.|\bWinHttp\./i;
+const DOTNET_DELETE = /(^|[^:])\.Delete\s*\(/i;
 const DOTNET_RUN = /\bScriptBlock\]?::Create|\bReflection\.Assembly|\]::Load(File|From|WithPartialName)?\s*\(|\bAdd-Type\b|\bVirtualAlloc|\bInvokeScript\s*\(|\bAutomation\.PowerShell\]?::Create|\bWScript\.Shell\b|\bShell\.Application\b/i;
 
 // Reads named parameters the way PowerShell does: any unambiguous start of a name, -Name value or -Name:value, and
@@ -58,6 +59,8 @@ function command(words, piped) {
   const key = lower(name.split("/").pop());
   const paths = ["path", "literalpath", "filter", "include", "exclude", "encoding", "stream", "credential"];
   const what = exe ? key : CANON.get(key) ?? key;
+  if (/^\/\/[^/]/.test(name)) throw new Unreadable("it runs a program from another computer");
+  if (rest.some((w) => w.splat) && CANON.has(key) && what !== "write-output") throw new Unreadable("its settings come from a variable (@name). Write them out");
   const slashFlag = (w) => w.bare && /^\/[a-z]{1,2}$/i.test(w.lit ?? ""); // cmd.exe's own: del /s /q
   const get = (valued, args = rest) => { const r = params(args.filter((w) => !slashFlag(w)), valued); r.path = [...(r.p.path ?? []), ...(r.p.literalpath ?? []), ...(r.p.filepath ?? [])]; return r; };
 
@@ -107,7 +110,6 @@ function command(words, piped) {
       const valued = ["uri", "method", "custommethod", "body", "infile", "headers", "outfile", "contenttype", "useragent", "proxy", "credential", "token", "authentication", "form", "websession", "sessionvariable", "timeoutsec", "maximumredirection", "certificate", "certificatethumbprint", "source", "destination", "transfertype", "maximumretrycount", "retryintervalsec", "transferencoding"];
       // `curl` is Invoke-WebRequest in Windows PowerShell and the real curl in PowerShell 7: the parameters tell.
       if ((what === "curl" || what === "wget") && (exe || !rest.some((w) => w.bare && /^-(uri|method|body|infile|outfile|headers|use\w+)\b/i.test(w.lit ?? "")))) return join(what, rest);
-      if (rest.some((w) => w.splat)) throw new Unreadable("its settings come from a variable (@name). Write them out");
       const { p, pos } = get(valued);
       const upload = lower(p.transfertype?.[0]?.lit ?? "").startsWith("upload");
       return join("curl", (p.method ?? p.custommethod) && ["-X", lit((p.method ?? p.custommethod)[0]?.lit?.toUpperCase() ?? "POST")],
@@ -154,6 +156,21 @@ function command(words, piped) {
       const all = rest.map((w) => w.lit ?? "").join(" ");
       if (/CurrentVersion\/(Run|RunOnce|Policies\/Explorer\/Run)\b|Winlogon|Image File Execution/i.test(all)) return "crontab -";
       return "true";
+    }
+    case "format-volume": case "clear-disk": case "initialize-disk": case "remove-partition": throw new Unreadable("it erases a disk");
+    case "clear-recyclebin": throw new Unreadable("it empties the Recycle Bin, so deleted files can't come back");
+    case "robocopy": {
+      const [from, to] = rest.filter((w) => !/^\/[a-z]/i.test(w.lit ?? ""));
+      const flags = rest.map((w) => w.lit ?? "").join(" ");
+      if (!from || !to) return "true";
+      return /\/(mir|purge)\b/i.test(flags) ? join("rm -rf", to) : join(/\/mov/i.test(flags) ? "mv" : "cp -r", from, to);
+    }
+    case "import-module": case "ipmo": {
+      const { p, pos } = get(["name", "prefix", "function", "cmdlet", "variable", "alias", "requiredversion", "minimumversion", "maximumversion", "scope"]);
+      const m = (p.name ?? pos)[0]?.lit;
+      if (m === undefined && rest.length) throw new Unreadable("the module it loads is chosen at run time");
+      if (/^\/\//.test(m ?? "")) throw new Unreadable("it loads code from another computer");
+      return /\//.test(m ?? "") ? join(lit(m)) : "true";
     }
     case "register-scheduledtask": case "register-scheduledjob": case "new-service": return "crontab -";
     case "schtasks": return rest.some((w) => /^\/create$/i.test(w.lit ?? "")) ? "crontab -" : "true";
@@ -319,6 +336,7 @@ export function fromPowerShell(src, depth = 0) {
     return `$(echo ${args.map((x) => x.sh).join(" ")})`;
   }
 
+  const aliasOf = new Map(); // Set-Alias x Remove-Item
   const texts = new Map(); // variables set to plain text, for & $name
   const out = []; // finished pipelines
   let line = []; // the pipeline being read: shell text of each part
@@ -338,6 +356,12 @@ export function fromPowerShell(src, depth = 0) {
       else {
         const name = call && /^"\$\{(\w+)\}"$/.exec(ws[0].sh)?.[1];
         if (name && texts.has(name)) ws = [lit(texts.get(name)), ...ws.slice(1)];
+        const alias = aliasOf.get(lower(ws[0].lit ?? ""));
+        if (alias) ws = [lit(alias), ...ws.slice(1)];
+        if (CANON.get(lower(ws[0].lit ?? "")) === "set-alias") {
+          const [n, v] = ws.slice(1).filter((w) => !(w.bare && /^-/.test(w.lit ?? "")));
+          if (n?.lit && v?.lit) aliasOf.set(lower(n.lit), v.lit); else if (v) throw new Unreadable("the command it renames is chosen at run time");
+        }
         text = command(ws, piped);
       }
     } else if (pendingBlocks.length && call) { text = `echo "$(${pendingBlocks.join("; ")})"`; pendingBlocks = []; }
@@ -401,6 +425,7 @@ export function fromPowerShell(src, depth = 0) {
   }
   endPipeline();
   if (DOTNET_NET.test(naked)) throw new Unreadable("it uses .NET to reach the network. Use Invoke-WebRequest, which can be checked");
+  if (DOTNET_DELETE.test(naked)) throw new Unreadable("it deletes through .NET. Use Remove-Item, which can be checked");
   if (DOTNET_RUN.test(naked)) throw new Unreadable("it builds or loads code at run time");
   return out.join("\n");
 }

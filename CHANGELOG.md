@@ -8,6 +8,10 @@
   `Get-Content .env`, `iex`, `Start-Process`, `-EncodedCommand`, `cmd /c`, `.ps1` scripts, `$PROFILE`, scheduled tasks and
   the .NET calls behind them. What it can't read, such as a command name built at run time, it refuses and says why.
 - PowerShell started from Bash (`powershell -Command "..."`) is read the same way.
+- **Three ways past the Bash guard are closed too:** a script downloaded and run in one command (`curl … -o i.sh; sh i.sh`), `rm` behind
+  an alias, and `rm` fed a list from outside the project (`ls ~ | xargs rm`). To run something you downloaded, use two commands: the
+  second one is read first, as before.
+- Windows programs often used to fetch and start code (`mshta`, `certutil -urlcache`, `regsvr32 /i:https…` and similar) are refused, in either shell.
 - Not covered yet: Windows without Git Bash, where Claude Code runs hooks in PowerShell instead.
 
 ## 0.5.3
