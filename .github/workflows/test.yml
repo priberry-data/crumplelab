@@ -54,6 +54,15 @@ jobs:
           echo "$out" | grep -q '"permissionDecision":"deny"'
           out=$(psh "Get-ChildItem" | eval "$cmd"); echo "Get-ChildItem: ${out:-allowed}"
           [ -z "$out" ]
+          # Without Git Bash, Claude Code on Windows runs hooks in PowerShell instead.
+          if [ "$RUNNER_OS" = Windows ]; then
+            for sh in powershell.exe pwsh.exe; do
+              out=$(psh "Remove-Item ~/Documents -Recurse" | "$sh" -NoProfile -Command "$cmd"); echo "$sh, delete: $out"
+              echo "$out" | grep -q '"permissionDecision":"deny"'
+              out=$(psh "Get-ChildItem" | "$sh" -NoProfile -Command "$cmd"); echo "$sh, Get-ChildItem: ${out:-allowed}"
+              [ -z "$out" ]
+            done
+          fi
       - name: Installed from the npm tarball
         run: |
           npm pack --silent > /dev/null
