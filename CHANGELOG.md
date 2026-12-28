@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **The fix for a table that strangers can read could leave it open.** When a check of your live app finds one, the reason is either that Row
+  Level Security is off or that a policy lets everyone in. The prompt said to turn Row Level Security on, add a policy and leave the
+  existing ones alone. Policies add up, so with an old open policy the table stayed readable. The prompt and the SQL now start by listing
+  the table's policies and removing the open ones. **If you used the earlier prompt or SQL, run the check again.**
+
 ## 0.5.5
 
 - **The README names Rolelock 0.1.5.** It named 0.1.3. Rolelock 0.1.3 could say CLEAR on a project where Lovable's older migration files had not been read.
