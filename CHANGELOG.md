@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5
+
+- **The README names Rolelock 0.1.5.** It named 0.1.3. Rolelock 0.1.3 could say CLEAR on a project where Lovable's older migration files had not been read.
+- Crumple itself is unchanged, so you don't need to run `fix` again.
+
 ## 0.5.4
 
 - **On Windows, the guard now checks Claude Code's PowerShell tool.** Until now it watched the Bash tool only, so anything run
