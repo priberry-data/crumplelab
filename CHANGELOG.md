@@ -7,6 +7,8 @@
   existing ones alone. Policies add up, so with an old open policy the table stayed readable. The prompt and the SQL now start
   with the policies the table already has, and say to drop the open ones. They also cover views, forms that add rows without signing in,
   and roles or credits a user could set when adding a row. **If you used the earlier prompt or SQL, run the check again.**
+- The Firestore rules it suggests now let people add their own documents. The example checked only the stored document, so once the leak was
+  closed the app could not save anything new. Both Firebase prompts also say to remove broader rules, which would keep the data open.
 
 ## 0.5.5
 
