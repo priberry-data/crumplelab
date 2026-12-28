@@ -11,12 +11,12 @@ one's result before starting the next.
 
 | The user asks | Tool | Run (from the project folder unless noted) |
 |---|---|---|
-| "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.7.3 check --json` |
+| "Will my app leak its users' data?", "is it ready to launch?" | Launch Blockers | `npx -y launch-blockers@0.7.4 check --json` |
 | "Can my users raise their own role?" (a Supabase project) | Rolelock | `npx -y rolelock@0.1.5 <path to the project>`, run from outside the project folder |
 | "Can a stranger run up my AI bill?" (an app that calls a paid AI) | Meterlock | `npx -y github:priberry-data/meterlock#v0.1.2 check <path to the project> --json` |
-| "What personal data does my app hold?", "who can read it?" (Supabase, Firebase, Prisma or Drizzle) | Data Map | `npx -y @priberry/datamap@0.3.0 <path to the project> --json` |
+| "What personal data does my app hold?", "who can read it?" (Supabase, Firebase, Prisma or Drizzle) | Data Map | `npx -y @priberry/datamap@0.3.1 <path to the project> --json` |
 | "Is this package real?", "is it malware?", before any install | Package Guard | `npx -y @priberry/pkgguard@0.3.0 check <path to the project> --json` |
-| "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.9 <their own app's address>` |
+| "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.10 <their own app's address>` |
 | "If my database vanished, could I get it back?" (Supabase or Postgres) | Snapshot | `npx -y @priberry/snapshot@0.2.3 doctor`. Making a backup, or getting data back with `export`, needs the user's own database address or key file: never ask for either in chat; point them to its README. Exported files are not encrypted: don't open or commit them |
 | "Can my coding agent be hijacked?", "is my agent setup risky?" | Crumple | `npx -y crumplelab@0.5.6 scan --json` |
 | "What does my agent cost?", "why so many tokens?" | Tare | `npx -y tarelab@0.2.9 --json --days 30` |
