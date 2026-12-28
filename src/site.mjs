@@ -56,7 +56,15 @@ const FB_DB = /["'](https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:firebaseio\.com|fi
 const FB_KEY = /apiKey["']?\s*:\s*["'](AIza[0-9A-Za-z_-]{35})["']/;
 // Firestore can't list its collections without admin rights, so try the names apps use for people and money.
 const FIRESTORE_GUESSES = ["users", "profiles", "customers", "accounts", "orders", "payments", "messages", "chats", "leads", "contacts", "posts"];
-const PERSONAL = /user|profile|customer|account|order|payment|message|chat|contact|lead|email|subscri|invoice/i;
+// A table or collection about people or money, judged by whole words in its name: "orders" and "user_profiles" are,
+// "leaderboard", "border_styles" and "subscription_plans" are not.
+const PERSONAL_WORD = /^(users?|profiles?|customers?|clients?|accounts?|orders?|payments?|messages?|chats?|contacts?|leads?|emails?|subscribers?|subscriptions?|invoices?|members?|patients?|employees?|applicants?|waitlist|signups?)$/;
+// A list of kinds, shared by everyone ("subscription_plans", "order_types"). Per-user tables such as "user_settings" stay personal.
+const LOOKUP_WORD = /^(plans?|types?|tiers?|styles?|categories|category|templates?|options?|levels?|kinds?|tags?)$/;
+export const isPersonal = (name) => {
+  const words = String(name).replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((w) => PERSONAL_WORD.test(w)) && !LOOKUP_WORD.test(words.at(-1));
+};
 
 // Which app builder made this, so the fix prompt can say where to paste it.
 export function detectBuilder(host, html = "") {
@@ -260,7 +268,7 @@ export async function siteScan(target, { mine = false, fetcher = fetch, maxScrip
       if (r.status < 300 && n > 0) tables.push({ table: t, rows: n });
     }
     for (const { table, rows } of tables) {
-      const personal = PERSONAL.test(table);
+      const personal = isPersonal(table);
       const why = personal
         ? "The anon key is public (it ships in your app), so a table is readable by everyone when Row Level Security is off, or when one of its policies lets everyone in. This is how most vibe-coded apps have leaked data."
         : "The anon key is public (it ships in your app). If this table is meant to be public, like a product list, reading it is fine, but make sure strangers can't change it. If it isn't, it's leaking.";
@@ -295,7 +303,7 @@ export async function siteScan(target, { mine = false, fetcher = fetch, maxScrip
       } catch {}
       if (r.status === 200 && n > 0) {
         firebaseOpen.push({ where: `Firestore "${coll}"` });
-        add({ id: `firebase:firestore:${coll}`, severity: PERSONAL.test(coll) ? "critical" : "high", where: `Firestore collection "${coll}"`, title: `Anyone on the internet can read the Firestore collection "${coll}"`, why: "Your Firestore rules let visitors who aren't signed in read it. Crumple asked for one document name and no fields; a stranger would take everything.", fix: `In Firebase → Firestore → Rules, close "${coll}" to everyone except its owner.`, ...P.firestore(coll) });
+        add({ id: `firebase:firestore:${coll}`, severity: isPersonal(coll) ? "critical" : "high", where: `Firestore collection "${coll}"`, title: `Anyone on the internet can read the Firestore collection "${coll}"`, why: "Your Firestore rules let visitors who aren't signed in read it. Crumple asked for one document name and no fields; a stranger would take everything.", fix: `In Firebase → Firestore → Rules, close "${coll}" to everyone except its owner.`, ...P.firestore(coll) });
       }
     }
   }

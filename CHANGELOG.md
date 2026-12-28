@@ -9,6 +9,8 @@
   and roles or credits a user could set when adding a row. **If you used the earlier prompt or SQL, run the check again.**
 - The Firestore rules it suggests now let people add their own documents. The example checked only the stored document, so once the leak was
   closed the app could not save anything new. Both Firebase prompts also say to remove broader rules, which would keep the data open.
+- An open table about members, patients, employees or applicants is now critical, not medium. A name that only contains such a word
+  ("leaderboards" contains "lead") no longer counts as personal.
 
 ## 0.5.5
 

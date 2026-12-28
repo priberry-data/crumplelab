@@ -132,3 +132,9 @@ test("site: a re-check shows what got fixed, and history keeps no keys", async (
   assert.match(text, /Then paste this into your AI app builder or coding agent:/);
   assert.equal(loadLast(after.url, true, dir), null, "runs with and without --mine are compared separately");
 });
+
+test("personal tables: judged by whole words, the same way Greenlit does", async () => {
+  const { isPersonal: personal } = await import("../src/site.mjs");
+  for (const t of ["members", "patients", "employees", "team_members", "user_profiles", "orders", "waitlist", "userProfiles"]) assert.ok(personal(t), t);
+  for (const t of ["leaderboards", "products", "subscription_plans", "order_types", "misleading_ads"]) assert.ok(!personal(t), t);
+});
