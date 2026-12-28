@@ -4,8 +4,9 @@
 
 - **The fix for a table that strangers can read could leave it open.** When a check of your live app finds one, the reason is either that Row
   Level Security is off or that a policy lets everyone in. The prompt said to turn Row Level Security on, add a policy and leave the
-  existing ones alone. Policies add up, so with an old open policy the table stayed readable. The prompt and the SQL now start by listing
-  the table's policies and removing the open ones. **If you used the earlier prompt or SQL, run the check again.**
+  existing ones alone. Policies add up, so with an old open policy the table stayed readable. The prompt and the SQL now start
+  with the policies the table already has, and say to drop the open ones. They also cover views, forms that add rows without signing in,
+  and roles or credits a user could set when adding a row. **If you used the earlier prompt or SQL, run the check again.**
 
 ## 0.5.5
 
