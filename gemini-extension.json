@@ -1,6 +1,6 @@
 {
   "name": "crumple",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "Audit AI coding agent setups and deployed apps for leaked keys, open data and risky config.",
   "mcpServers": {
     "crumple": {
