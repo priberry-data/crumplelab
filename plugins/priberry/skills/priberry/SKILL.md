@@ -17,7 +17,7 @@ one's result before starting the next.
 | "What personal data does my app hold?", "who can read it?" (Supabase, Firebase, Prisma or Drizzle) | Data Map | `npx -y @priberry/datamap@0.3.2 <path to the project> --json` |
 | "Is this package real?", "is it malware?", before any install | Package Guard | `npx -y @priberry/pkgguard@0.3.0 check <path to the project> --json` |
 | "What can a stranger get from my live app?" | Greenlit | `npx -y greenlitlab@0.6.11 <their own app's address>` |
-| "If my database vanished, could I get it back?" (Supabase or Postgres) | Snapshot | `npx -y @priberry/snapshot@0.2.3 doctor`. Making a backup, or getting data back with `export`, needs the user's own database address or key file: never ask for either in chat; point them to its README. Exported files are not encrypted: don't open or commit them |
+| "If my database vanished, could I get it back?" (Supabase or Postgres) | Snapshot | `npx -y @priberry/snapshot@0.2.4 doctor`. Making a backup, or getting data back with `export`, needs the user's own database address or key file: never ask for either in chat; point them to its README. Exported files are not encrypted: don't open or commit them |
 | "Can my coding agent be hijacked?", "is my agent setup risky?" | Crumple | `npx -y crumplelab@0.5.6 scan --json` |
 | "What does my agent cost?", "why so many tokens?" | Tare | `npx -y tarelab@0.2.9 --json --days 30` |
 | "Who runs marketing, sales and ops while I build?" | MarkOS | Point them to https://markos.priberry.com. It is an app they install; don't install it for them |
