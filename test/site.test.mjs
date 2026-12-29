@@ -138,3 +138,12 @@ test("personal tables: judged by whole words, the same way Greenlit does", async
   for (const t of ["members", "patients", "employees", "team_members", "user_profiles", "orders", "waitlist", "userProfiles"]) assert.ok(personal(t), t);
   for (const t of ["leaderboards", "products", "subscription_plans", "order_types", "misleading_ads"]) assert.ok(!personal(t), t);
 });
+
+test("site: Supabase's new secret key is found; the publishable one is not a leak", async () => {
+  const key = (kind) => ["sb", kind, "h7Kq2WmZ9rTxB4nLc8VdYp_f3GjQ6sa"].join("_"); // fake
+  const scan = (k) => siteScan("app.example", { fetcher: async (url) => ({ status: url.endsWith("/") || url.endsWith("index.js") ? 200 : 404, url, headers: new Headers(), text: async () => (url.endsWith("index.js") ? `const s="${SB}",k="${k}";` : url.endsWith("/") ? '<script type="module" src="/assets/index.js"></script>' : "") }) });
+  const bad = (await scan(key("secret"))).findings.find((f) => f.id === "secret:supabase-secret");
+  assert.equal(bad.severity, "critical");
+  assert.ok(!JSON.stringify(bad).includes("h7Kq2WmZ"));
+  assert.ok(!(await scan(key("publishable"))).findings.some((f) => /^secret:|service_role/.test(f.id)));
+});

@@ -12,6 +12,7 @@ import { SEVERITY } from "./severity.mjs";
 
 // [pattern, id, what it is, what a stranger can do with it, where to revoke it]
 const SECRETS = [
+  [/\bsb_secret_[0-9A-Za-z_-]{20,}/, "supabase-secret", "A Supabase secret key", "It skips every security rule: anyone can read, change and delete all of your data and users.", "Supabase → Project Settings → API Keys → delete this secret key", "SB_SECRET_KEY"],
   [/sk_live_[0-9A-Za-z]{20,}/, "stripe", "A live Stripe secret key", "Anyone can charge, refund and read your customers' payments.", "Stripe → Developers → API keys → Roll key", "STRIPE_SECRET_KEY"],
   [/rk_live_[0-9A-Za-z]{20,}/, "stripe-restricted", "A live Stripe restricted key", "Anyone can do whatever this key allows on your Stripe account.", "Stripe → Developers → API keys → delete the restricted key", "STRIPE_RESTRICTED_KEY"],
   [/sk-(proj|svcacct|admin)-[0-9A-Za-z_-]{20,}|sk-[0-9A-Za-z]{48}\b/, "openai", "An OpenAI API key", "Anyone can run up your OpenAI bill.", "platform.openai.com → API keys → revoke", "OPENAI_API_KEY"],
@@ -110,8 +111,8 @@ const P = {
     prompt: `My app has ${label.replace(/^A |^An /, "a ")} in its frontend code, so every visitor can download it. Remove that key from every frontend file. Move every call that uses it into a backend function (a Supabase Edge Function, or a server route if this app has a server) that reads the key from the secret ${env}, and have the frontend call that function instead. The function must check that the user is signed in before it does anything, and must never send the key back to the browser. When you're done, list every file you changed and confirm the key appears nowhere in the frontend.`,
   }),
   serviceRole: () => ({
-    first: "Rotate the key, because it is already public: Supabase → Project Settings → API → generate new keys (or reset the JWT secret), then update the apps and functions that use them.",
-    prompt: "My app has the Supabase service_role key in its frontend code. That key skips every security rule. Remove it from every frontend file; the browser must only ever use the anon (publishable) key. Anything that really needs admin access goes into a Supabase Edge Function that reads SUPABASE_SERVICE_ROLE_KEY from its environment and checks the signed-in user before acting. Then make sure Row Level Security is on for every table, with policies so users reach only their own rows. List what you changed.",
+    first: "In Supabase → Project Settings → API Keys, today: 1) create a new secret key and a publishable key; 2) put the secret key in your server's secrets, never in the code, and the publishable key in the app, and publish; 3) check that the app works; 4) switch off the old key. For an old-style key (it starts with eyJ) that means disabling the legacy keys, which turns off the old anon key too, so do steps 2 and 3 first; 5) for an old-style key, also open the JWT signing keys page: Migrate JWT secret, then Rotate keys, wait 1 hour 15 minutes so nobody is signed out, then revoke the old secret under Previously used, because anything that still trusts that secret can accept the leaked key. The leaked key works until these steps are done. If someone is using it now, do steps 4 and 5 at once, without the wait: your app is then down until step 2 is done, and everyone has to sign in again.",
+    prompt: "My app has the Supabase service_role key in its frontend code. That key skips every security rule. Remove it from every frontend file; the browser must only ever use the publishable key (sb_publishable_…). Anything that really needs admin access goes into a Supabase Edge Function that reads its key from the environment (JSON.parse(Deno.env.get(\"SUPABASE_SECRET_KEYS\"))[\"default\"], or SUPABASE_SERVICE_ROLE_KEY while the old keys are still on) and checks the signed-in user before acting. Then make sure Row Level Security is on for every table, with policies so users reach only their own rows. List what you changed.",
   }),
   // A stranger can read a name for one of three reasons, and from outside they look the same: Row Level Security is off, a
   // policy lets everyone in, or it is a view, which has no policies of its own. Policies add up, so a new one closes nothing
@@ -222,7 +223,7 @@ export async function siteScan(target, { mine = false, fetcher = fetch, maxScrip
       if (!p) continue;
       if (p.role === "service_role" && !keysSeen.has(t)) {
         keysSeen.add(t);
-        add({ id: "supabase:service_role", severity: "critical", where: b.where, title: "Your Supabase service_role key is in the browser code", why: "This key skips every security rule: anyone can read, change and delete all of your data and users.", fix: "Rotate it in Supabase (Settings → API) and use it only on a server. The browser should only ever have the anon key.", ...P.serviceRole() });
+        add({ id: "supabase:service_role", severity: "critical", where: b.where, title: "Your Supabase service_role key is in the browser code", why: "This key skips every security rule: anyone can read, change and delete all of your data and users.", fix: "Replace it in Supabase (Settings → API Keys) and use the new one only on a server. The browser should only ever have the publishable key.", ...P.serviceRole() });
       }
       if (p.role === "anon" && p.iss === "supabase") supabase = { ...(supabase || {}), anon: t, ref: p.ref };
     }
