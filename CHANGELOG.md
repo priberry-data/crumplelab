@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.7
+
+- **The check of a live app missed Supabase's new secret keys** (`sb_secret_…`) in the page. It knew only the old `service_role` ones. **If your app
+  uses the new keys, run the check again.**
+- The steps for a leaked `service_role` key now put the new keys in before the old ones go off, and say how to stop the old one for good.
+
 ## 0.5.6
 
 - **The fix for a table that strangers can read could leave it open.** When a check of your live app finds one, the reason is either that Row
